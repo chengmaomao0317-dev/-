@@ -114,6 +114,15 @@ select,input[type=text],input[type=date]{font-size:13px;padding:5px 8px;border:1
     <div class="msg" id="qMsg"></div>
     <div class="scroll" style="margin-top:8px"><table id="qTbl"></table></div>
   </div>
+  <div class="card">
+    <b style="font-size:14px">備份到電腦</b>
+    <div class="note">下載雲端上「全部」資料（不受上面的篩選影響）。建議每週或每月下載一次，放進電腦的「原渥集團活動成效統計」資料夾。<br>
+    ・<b>campaign_data.js</b>：完整備份，直接覆蓋資料夾裡的同名檔案。報表讀不到雲端時會用它當備援；之後跟 Claude 對話時，Claude 也能從這個檔案查舊資料。<br>
+    ・<b>Excel（CSV）</b>：用 Excel 打開就能篩選、查看。</div>
+    <button class="b p" id="btnBakJs">下載 campaign_data.js</button>
+    <button class="b" id="btnBakCsv">下載 Excel（CSV）</button>
+    <span class="msg" id="bakMsg"></span>
+  </div>
 </div>
 
 <script type="module">
@@ -476,6 +485,46 @@ $('btnQuery').onclick=()=>{
   rs.slice(0,1000).forEach(r=>{h+='<tr><td>'+KIND_LABEL[r._kind]+'</td><td>'+r.date+'</td><td>'+esc(r.store)+'</td><td>'+esc(r.client_type)+'</td><td>'+esc(r.client_name)+'</td><td>'+esc(r.activity)+'</td><td class="n">'+fmt(r.act_price)+'</td><td class="n">'+fmt(r.subtotal)+'</td><td class="n">'+fmt(r.ext_revenue)+'</td></tr>';});
   $('qTbl').innerHTML=h;
   $('qMsg').textContent='共 '+rs.length+' 筆'+(rs.length>1000?'（只顯示前 1000 筆）':'')+'｜活動價合計 '+fmt(rs.reduce((a,r)=>a+(r.act_price||0),0));
+};
+
+// ── 備份下載 ──
+const KEY_ORDER=['date','month','sheet','activity','act_price','client_type','client_name','subtotal','ext_revenue','text','store','period'];
+function backupArrays(){
+  const out={RAW:[],YQ_RAW:[],PROD_RAW:[]};const map={RAW:'RAW',YQ:'YQ_RAW',PROD:'PROD_RAW'};
+  for(const id in DB){const d=DB[id];if(map[d.kind])out[map[d.kind]].push(...(d.records||[]));}
+  for(const k in out){
+    out[k].sort((a,b)=>(a._o||0)-(b._o||0));
+    out[k]=out[k].map(r=>{const o={};KEY_ORDER.forEach(f=>{if(f in r)o[f]=r[f];});Object.keys(r).forEach(f=>{if(f!=='_o'&&!(f in o))o[f]=r[f];});return o;});
+  }
+  return out;
+}
+function download(name,text,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+const today=()=>{const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');};
+$('btnBakJs').onclick=async()=>{
+  try{
+    $('bakMsg').className='msg';$('bakMsg').textContent='讀取最新資料中…';await loadDB();
+    const D=backupArrays();const names=['RAW','YQ_RAW','PROD_RAW'];
+    const L=['// 從 Firestore 下載的完整備份（'+new Date().toLocaleString('zh-TW')+'），不要手動修改。','// 用途：報表讀不到雲端時的備援，以及給 Claude 查舊資料。','window.CAMP_DATA={'];
+    names.forEach((n,i)=>{L.push('"'+n+'":[');D[n].forEach((r,j)=>L.push(JSON.stringify(r)+(j<D[n].length-1?',':'')));L.push(']'+(i<names.length-1?',':''));});
+    L.push('};');
+    download('campaign_data.js',L.join('\n')+'\n','text/javascript');
+    $('bakMsg').className='msg ok';$('bakMsg').textContent='已下載：'+names.map(n=>n+' '+D[n].length+' 筆').join('、');
+  }catch(e){$('bakMsg').className='msg bad';$('bakMsg').textContent='下載失敗：'+e.message;}
+};
+$('btnBakCsv').onclick=async()=>{
+  try{
+    $('bakMsg').className='msg';$('bakMsg').textContent='讀取最新資料中…';await loadDB();
+    const D=backupArrays();const lab={RAW:'原渥課程',YQ_RAW:'原綺課程',PROD_RAW:'產品'};
+    const q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+    const rows=[['類別','日期','月份','門市','客別','客人','活動','活動價','小計','衍伸','活動期間']];
+    for(const n in D)D[n].forEach(r=>rows.push([lab[n],r.date,r.month,r.store,r.client_type,r.client_name,r.activity,r.act_price,r.subtotal??'',r.ext_revenue,r.period]));
+    rows.splice(1,rows.length,...rows.slice(1).sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0));
+    download('活動成效資料_'+today()+'.csv','﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+    $('bakMsg').className='msg ok';$('bakMsg').textContent='已下載 CSV，共 '+(rows.length-1)+' 筆';
+  }catch(e){$('bakMsg').className='msg bad';$('bakMsg').textContent='下載失敗：'+e.message;}
 };
 
 // ── 分頁、登入 ──
