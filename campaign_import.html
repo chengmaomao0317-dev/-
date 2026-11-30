@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活動成效統計｜資料匯入</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Microsoft JhengHei',sans-serif;background:#f5f7fa;color:#1e293b;margin:0}
+.top{background:#000;color:#e5e7eb;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top h1{font-size:16px;margin:0}
+.top a{color:#93c5fd;font-size:13px}
+.top .who{margin-left:auto;font-size:13px}
+.top button{font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid #374151;background:#111827;color:#e5e7eb;cursor:pointer}
+.tabs{display:flex;gap:4px;padding:10px 24px 0;background:#fff;border-bottom:1px solid #e2e8f0}
+.tab{padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:8px 8px 0 0;color:#64748b}
+.tab.on{background:#eff6ff;color:#2563eb}
+.pane{display:none;padding:18px 24px;max-width:1400px}
+.pane.on{display:block}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px 18px;margin-bottom:14px}
+textarea{width:100%;font-family:ui-monospace,Menlo,monospace;font-size:13px;border:1px solid #cbd5e1;border-radius:8px;padding:10px;line-height:1.5}
+button.b{font-size:13px;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;margin:6px 6px 0 0}
+button.p{background:#2563eb;color:#fff;border-color:#2563eb}
+button.d{background:#dc2626;color:#fff;border-color:#dc2626}
+button:disabled{opacity:.4;cursor:not-allowed}
+.note{font-size:12px;color:#64748b;line-height:1.7}
+.msg{font-size:13px;margin-top:8px;font-weight:600}
+.msg.ok{color:#059669}.msg.bad{color:#dc2626}.msg.warn{color:#b45309}
+table{border-collapse:collapse;font-size:12px;width:100%}
+td,th{border:1px solid #e2e8f0;padding:4px 7px;text-align:left;white-space:nowrap}
+th{background:#f1f5f9;position:sticky;top:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.err td{background:#fee2e2}
+tr.warn td{background:#fef9c3}
+tr.del td{background:#e0e7ff}
+td.m{white-space:normal;min-width:240px}
+.scroll{max-height:520px;overflow:auto;border:1px solid #e2e8f0;border-radius:8px}
+label{font-size:13px}
+select,input[type=text],input[type=date]{font-size:13px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px}
+.lock{padding:30px;text-align:center;color:#64748b;font-size:14px}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>活動成效統計｜資料匯入</h1>
+  <a href="campaign_test.html" id="reportLink">← 回報表</a>
+  <span class="who" id="who">讀取中…</span>
+  <button id="btnLogin">用 Google 登入</button>
+  <button id="btnLogout" style="display:none">登出</button>
+</div>
+<div class="tabs">
+  <div class="tab on" data-t="imp">匯入</div>
+  <div class="tab" data-t="prompt">整理指令</div>
+  <div class="tab" data-t="log">匯入紀錄／復原</div>
+  <div class="tab" data-t="q">查詢資料</div>
+</div>
+
+<!-- ── 匯入 ── -->
+<div class="pane on" id="p-imp">
+  <div id="impLock" class="card lock">請先用白名單內的 Google 帳號登入，才能匯入資料。（「整理指令」和「查詢資料」不用登入也能看）</div>
+  <div id="impBody" style="display:none">
+    <div class="card">
+      <div class="note">流程：到「整理指令」分頁按「複製指令」→ 到 claude.ai 開新對話，貼上指令＋日報截圖 → 把 Claude 回覆的程式碼區塊整段複製貼到下面 → 按「檢查」→ 對照預覽數字和日報小計 → 按「匯入」。<br>
+      格式：<b>類型,日期,門市,客別,客戶姓名,活動,活動價,小計,衍伸</b>（一行一筆；逗號或 Tab 分隔；# 開頭的行會略過）。類型＝課程／產品／刪除。</div>
+      <textarea id="txt" rows="14" placeholder="# 大安 11/26 王藝茹 V=1499&#10;課程,11/26,大安,舊客,王藝茹,體驗無針水光,1499,1499,0&#10;課程,11/26,大安,舊客,王藝茹,回宮禮,0,0,0"></textarea>
+      <div style="margin-top:6px"><label><input type="checkbox" id="optReplace" checked> 取代相同「日期＋門市＋客人」的舊資料（重貼更正不會重複疊加）</label></div>
+      <button class="b" id="btnCheck">檢查</button>
+      <button class="b p" id="btnImport" disabled>匯入</button>
+      <button class="b" id="btnClear">清空</button>
+      <div class="msg" id="impMsg"></div>
+    </div>
+    <div class="card" id="pvCard" style="display:none">
+      <b style="font-size:14px">預覽：依「日期＋門市」統計</b> <span class="note">（到店總額＝每位客人那次的最大小計加總，請對照日報小計）</span>
+      <div id="pvSum" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="rowCard" style="display:none">
+      <b style="font-size:14px">逐行檢查</b> <span class="note">紅色＝錯誤，不能匯入；黃色＝提醒，確認沒問題可以匯入；藍色＝刪除</span>
+      <div class="scroll" style="margin-top:8px"><table id="rowTbl"></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 整理指令 ── -->
+<div class="pane" id="p-prompt">
+  <div class="card">
+    <div class="note">把這段指令連同日報截圖一起貼給 claude.ai。修改後按「儲存」，所有人都會用到新版（需登入）。</div>
+    <button class="b p" id="btnCopy">複製指令</button>
+    <button class="b" id="btnSavePrompt" disabled>儲存</button>
+    <button class="b" id="btnResetPrompt">還原成預設內容</button>
+    <span class="msg" id="promptMsg"></span>
+    <textarea id="promptTxt" rows="40" style="margin-top:10px"></textarea>
+  </div>
+</div>
+
+<!-- ── 匯入紀錄 ── -->
+<div class="pane" id="p-log">
+  <div id="logLock" class="card lock">登入後才能看匯入紀錄。</div>
+  <div id="logBody" class="card" style="display:none">
+    <button class="b" id="btnLogReload">重新整理</button>
+    <div class="note">「復原」會把該次匯入影響到的月份資料，還原成匯入前的樣子。如果之後又有人匯入過同一個月份，會先提醒你。</div>
+    <div class="scroll" style="margin-top:8px"><table id="logTbl"></table></div>
+  </div>
+</div>
+
+<!-- ── 查詢 ── -->
+<div class="pane" id="p-q">
+  <div class="card">
+    <label>月份 <select id="qMonth"></select></label>
+    <label>門市 <select id="qStore"></select></label>
+    <label>日期 <input type="date" id="qDate"></label>
+    <label>客人 <input type="text" id="qName" size="8"></label>
+    <label>活動 <input type="text" id="qAct" size="10"></label>
+    <button class="b" id="btnQuery">查詢</button>
+    <div class="msg" id="qMsg"></div>
+    <div class="scroll" style="margin-top:8px"><table id="qTbl"></table></div>
+  </div>
+</div>
+
+<script type="module">
+const FB='https://www.gstatic.com/firebasejs/10.12.2/';
+const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged},
+  {getFirestore,collection,getDocs,doc,getDoc,setDoc,runTransaction,serverTimestamp,query,orderBy,limit},
+  {firebaseConfig,EDITORS}]=await Promise.all([
+  import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js'),import('./firebase-config.js')]);
+const app=initializeApp(firebaseConfig);const auth=getAuth(app);const db=getFirestore(app);
+const COL='camp_months',SET='camp_settings',LOG='camp_import_log';
+const REPORT_URL='campaign_test.html';   // 正式切換後由 tools/build_cloud.py official 自動改成 lalueur_campaign.html
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('en-US');
+
+// ── 門市對照 ──
+const ST=['站前店','大安店','忠孝店','東門店','板橋店','台中店'];
+const YQS=['台北原綺','台中原綺'];
+const STORE_MAP={'館前':'站前店','館前店':'站前店','站前':'站前店','站前店':'站前店','大安':'大安店','大安店':'大安店',
+  '忠孝':'忠孝店','忠孝店':'忠孝店','東門':'東門店','東門店':'東門店','板橋':'板橋店','板橋店':'板橋店',
+  '台中':'台中店','台中店':'台中店','臺中':'台中店','臺中店':'台中店',
+  '台北原綺':'台北原綺','臺北原綺':'台北原綺','北綺':'台北原綺','原綺台北':'台北原綺',
+  '台中原綺':'台中原綺','臺中原綺':'台中原綺','中綺':'台中原綺','原綺台中':'台中原綺'};
+const TYPE_MAP={'課程':'課程','活動':'課程','療程':'課程','體驗':'課程','產品':'產品','刪除':'刪除'};
+const KIND_LABEL={RAW:'原渥課程',PROD:'產品',YQ:'原綺課程'};
+
+let user=null,isEditor=false;
+let DB={};            // docId -> {month,kind,records,rev}
+let checked=null;     // 檢查結果
+
+// ── 讀取全部資料 ──
+async function loadDB(){
+  const snap=await getDocs(collection(db,COL));
+  DB={};snap.docs.forEach(d=>{DB[d.id]=d.data();});
+  fillQueryOptions();
+}
+function allRecs(){const out=[];for(const id in DB){const d=DB[id];(d.records||[]).forEach(r=>out.push({...r,_kind:d.kind}));}return out;}
+const keyOf=r=>r.date+'|'+r.store+'|'+r.client_name;
+
+// ── 日期 ──
+function parseDate(s){
+  s=s.replace(/\s/g,'');let y,m,d,mm;
+  if((mm=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/)))[,y,m,d]=mm.map(Number);
+  else if((mm=s.match(/^(\d{1,2})[\/.\-](\d{1,2})$/))||(mm=s.match(/^(\d{1,2})月(\d{1,2})日?$/))){
+    [,m,d]=mm.map(Number);const t=new Date();y=t.getFullYear();
+    if(new Date(y,m-1,d)-t>30*864e5)y--;
+  }else return null;
+  const dt=new Date(y,m-1,d);
+  if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d)return null;
+  return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+}
+function periodFor(act,month,date,recs){
+  const cnt={};recs.forEach(r=>{if(r.activity===act&&r.month===month&&r.period)cnt[r.period]=(cnt[r.period]||0)+1;});
+  const best=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];if(best)return best[0];
+  const ds=date.replace(/-/g,'');
+  for(const r of recs){if(r.activity===act&&r.period){const [a,b]=r.period.split('-');if(ds>=a&&ds<=b)return r.period;}}
+  const [y,m]=month.split('-').map(Number);const last=new Date(y,m,0).getDate();
+  return y+String(m).padStart(2,'0')+'01-'+y+String(m).padStart(2,'0')+String(last).padStart(2,'0');
+}
+function num(s,neg){const t=String(s??'').replace(/[$＄NT\s]/g,'').replace(/^[−–]/,'-');if(!(neg?/^-?\d+(\.\d+)?$/:/^\d+(\.\d+)?$/).test(t))return null;return Math.round(Number(t));}
+
+// ── 檢查 ──
+function check(text){
+  const recs=allRecs();
+  const known=new Set(recs.map(r=>r.activity));
+  const rows=[];
+  text.split(/\r?\n/).forEach((line,i)=>{
+    const raw=line.trim();
+    if(!raw||raw.startsWith('#')||raw.startsWith('```'))return;
+    const f=(raw.includes('\t')?raw.split('\t'):raw.split(/[,，]/)).map(x=>x.trim());
+    if(f[0]==='類型')return;
+    const row={ln:i+1,raw,err:[],warn:[],info:[]};rows.push(row);
+    row.type=TYPE_MAP[f[0]];
+    if(!row.type){row.err.push('類型要寫「課程」「產品」或「刪除」');return;}
+    row.date=parseDate(f[1]||'');if(!row.date)row.err.push('日期看不懂：'+(f[1]||'（空白）'));
+    row.store=STORE_MAP[(f[2]||'').replace(/\s/g,'')];if(!row.store)row.err.push('門市看不懂：'+(f[2]||'（空白）'));
+    row.name=(f[4]||'').replace(/\s/g,'');if(!row.name)row.err.push('沒有客戶姓名');
+    row.ctype=f[3]||'';
+    if(row.type==='刪除'){
+      if(f.length>9)row.err.push('欄位太多');
+      return;
+    }
+    if(f.length!==9)row.err.push('欄位數是 '+f.length+'，應該是 9 欄（數字不要加千分位逗號）');
+    if(row.ctype!=='新客'&&row.ctype!=='舊客')row.err.push('客別要寫「新客」或「舊客」');
+    row.act=f[5]||'';if(!row.act)row.err.push('沒有活動名稱');
+    row.price=num(f[6]);row.sub=num(f[7]);row.ext=num(f[8],true);
+    if(row.price===null)row.err.push('活動價不是數字');
+    if(row.sub===null)row.err.push('小計不是數字');
+    if(row.ext===null)row.err.push('衍伸不是數字');
+    if(row.err.length)return;
+    row.kind=row.type==='產品'?'PROD':(YQS.includes(row.store)?'YQ':'RAW');
+    if(row.type==='課程'&&YQS.includes(row.store))row.info.push('原綺課程');
+    if(row.type==='課程'&&!YQS.includes(row.store)&&/皮秒療程套組|玻尿酸|再生針|肉毒/.test(row.act))row.warn.push('看起來是原綺的療程，門市確定是原渥嗎？');
+    row.month=row.date.slice(0,7);
+    row.period=periodFor(row.act,row.month,row.date,recs);
+    if(!known.has(row.act))row.warn.push('新的活動名稱「'+row.act+'」，確認不是打錯');
+    if(row.sub<row.price)row.warn.push('小計小於活動價');
+  });
+  // 同一位客人同一次到店的一致性
+  const groups={};
+  rows.filter(r=>!r.err.length&&r.type!=='刪除').forEach(r=>{(groups[keyOf({date:r.date,store:r.store,client_name:r.name})]||(groups[keyOf({date:r.date,store:r.store,client_name:r.name})]=[])).push(r);});
+  for(const k in groups){
+    const g=groups[k];
+    const V=g.reduce((a,r)=>a+r.price,0);g.V=V;   // 到店總額＝所有行的活動價加總
+    if(new Set(g.map(r=>r.ctype)).size>1)g.forEach(r=>r.warn.push('同一位客人的客別前後不一致'));
+    const want=(r,sub,ext)=>{
+      if(r.price===0&&r.ext===0&&r.sub===0)return;               // 回宮禮等 0 元行
+      if(r.price===0&&r.sub===V&&r.ext===V)return;               // 課程滿額贈
+      const m=[];if(r.sub!==sub)m.push('小計應該是 '+fmt(sub));if(r.ext!==ext)m.push('衍伸應該是 '+fmt(ext));
+      if(m.length)r.warn.push(m.join('、'));
+    };
+    // 課程：每種活動的第一行 衍伸＝V−該活動合計；重複的行 衍伸＝0。整位客人的第一行小計＝V，其他行小計＝活動價
+    const crs=g.filter(r=>r.type==='課程'&&r.price>0),prd=g.filter(r=>r.type==='產品');
+    const tot={};crs.forEach(r=>tot[r.act]=(tot[r.act]||0)+r.price);
+    const seenA=new Set();
+    crs.forEach((r,i)=>{const first=!seenA.has(r.act);seenA.add(r.act);want(r,i===0?V:r.price,first?V-tot[r.act]:0);});
+    // 產品：第一行 小計＝V、衍伸＝V−同名活動產品合計；其他產品行 小計＝金額、衍伸＝0
+    prd.forEach((r,i)=>{if(i===0){const t=prd.filter(x=>x.act===r.act).reduce((a,x)=>a+x.price,0);want(r,V,V-t);}else want(r,r.price,0);});
+    g.filter(r=>r.type==='課程'&&r.price===0).forEach(r=>want(r,0,0));
+    if(g.some(r=>r.ext<0))g.forEach(r=>{if(r.ext<0)r.info.push('衍伸是負數（訂金補尾款的情況才會這樣）');});
+  }
+  // 與資料庫既有資料比對
+  const replace=$('optReplace').checked;
+  const exist={};recs.forEach(r=>{const k=keyOf(r);exist[k]=(exist[k]||0)+1;});
+  const seen=new Set();
+  rows.filter(r=>!r.err.length).forEach(r=>{
+    const k=keyOf({date:r.date,store:r.store,client_name:r.name});const n=exist[k]||0;
+    if(r.type==='刪除'){if(n)r.info.push('會刪除既有 '+n+' 筆');else r.warn.push('資料庫裡找不到這位客人這天的資料');return;}
+    if(seen.has(k))return;seen.add(k);
+    if(n){if(replace)r.info.push('會先取代既有 '+n+' 筆');else r.warn.push('資料庫已經有 '+n+' 筆，會重複（建議勾選「取代」）');}
+  });
+  return {rows,groups,replace};
+}
+
+function renderCheck(c){
+  const errs=c.rows.filter(r=>r.err.length).length,warns=c.rows.filter(r=>!r.err.length&&r.warn.length).length;
+  let h='<tr><th>行</th><th>類型</th><th>寫入</th><th>日期</th><th>門市</th><th>客別</th><th>客人</th><th>活動</th><th>活動價</th><th>小計</th><th>衍伸</th><th>檢查結果</th></tr>';
+  c.rows.forEach(r=>{
+    const cls=r.err.length?'err':r.type==='刪除'?'del':r.warn.length?'warn':'';
+    const m=[...r.err.map(x=>'❌ '+x),...r.warn.map(x=>'⚠️ '+x),...r.info.map(x=>'ℹ️ '+x)].join('<br>')||'✓';
+    h+='<tr class="'+cls+'"><td class="n">'+r.ln+'</td><td>'+esc(r.type||'')+'</td><td>'+esc(KIND_LABEL[r.kind]||'')+'</td><td>'+esc(r.date||'')+'</td><td>'+esc(r.store||'')+'</td><td>'+esc(r.ctype)+'</td><td>'+esc(r.name||'')+'</td><td>'+esc(r.act||'')+'</td><td class="n">'+(r.price!=null?fmt(r.price):'')+'</td><td class="n">'+(r.sub!=null?fmt(r.sub):'')+'</td><td class="n">'+(r.ext!=null?fmt(r.ext):'')+'</td><td class="m">'+m+(r.err.length?'<br><span style="color:#94a3b8">'+esc(r.raw)+'</span>':'')+'</td></tr>';
+  });
+  $('rowTbl').innerHTML=h;$('rowCard').style.display='';
+  // 預覽
+  const sum={};
+  c.rows.filter(r=>!r.err.length).forEach(r=>{
+    const k=r.date+'｜'+r.store;const s=sum[k]||(sum[k]={visits:{},nNew:new Set(),cnt:{RAW:0,PROD:0,YQ:0},amt:0,ext:0,gift:0,del:0});
+    if(r.type==='刪除'){s.del++;return;}
+    const g=c.groups[keyOf({date:r.date,store:r.store,client_name:r.name})];
+    s.visits[r.name]=g.V;if(r.ctype==='新客')s.nNew.add(r.name);
+    s.cnt[r.kind]++;s.amt+=r.price;s.ext+=r.ext;if(r.price===0)s.gift++;
+  });
+  let p='<table><tr><th>日期｜門市</th><th>來客</th><th>新客</th><th>原渥課程筆數</th><th>原綺課程筆數</th><th>產品筆數</th><th>0元（贈品）筆數</th><th>活動價合計</th><th>到店總額</th><th>刪除客人</th></tr>';
+  Object.keys(sum).sort().forEach(k=>{const s=sum[k];const tot=Object.values(s.visits).reduce((a,b)=>a+b,0);
+    p+='<tr><td>'+esc(k)+'</td><td class="n">'+Object.keys(s.visits).length+'</td><td class="n">'+s.nNew.size+'</td><td class="n">'+s.cnt.RAW+'</td><td class="n">'+s.cnt.YQ+'</td><td class="n">'+s.cnt.PROD+'</td><td class="n">'+s.gift+'</td><td class="n">'+fmt(s.amt)+'</td><td class="n"><b>'+fmt(tot)+'</b></td><td class="n">'+(s.del||'')+'</td></tr>';});
+  $('pvSum').innerHTML=p+'</table>';$('pvCard').style.display='';
+  const msg=$('impMsg');
+  if(!c.rows.length){msg.className='msg bad';msg.textContent='沒有可以匯入的資料。';}
+  else if(errs){msg.className='msg bad';msg.textContent='有 '+errs+' 行錯誤（紅色），修正後再按一次「檢查」。';}
+  else if(warns){msg.className='msg warn';msg.textContent='共 '+c.rows.length+' 行，其中 '+warns+' 行有提醒（黃色）。確認沒問題就可以按「匯入」。';}
+  else{msg.className='msg ok';msg.textContent='共 '+c.rows.length+' 行，全部通過檢查，可以匯入。';}
+  $('btnImport').disabled=!(isEditor&&c.rows.length&&!errs);
+}
+
+$('btnCheck').onclick=async()=>{
+  try{$('impMsg').className='msg';$('impMsg').textContent='讀取最新資料中…';await loadDB();
+    checked=check($('txt').value);checked.text=$('txt').value;renderCheck(checked);
+  }catch(e){$('impMsg').className='msg bad';$('impMsg').textContent='檢查失敗：'+e.message;}
+};
+$('txt').addEventListener('input',()=>{$('btnImport').disabled=true;});
+$('optReplace').addEventListener('change',()=>{$('btnImport').disabled=true;});
+$('btnClear').onclick=()=>{$('txt').value='';$('rowCard').style.display='none';$('pvCard').style.display='none';$('impMsg').textContent='';$('btnImport').disabled=true;};
+
+// ── 匯入（交易）──
+$('btnImport').onclick=async()=>{
+  if(!checked||checked.text!==$('txt').value){alert('內容有改過，請先重新「檢查」。');return;}
+  const rows=checked.rows.filter(r=>!r.err.length);
+  const adds=rows.filter(r=>r.type!=='刪除');
+  const delKeys=new Set(rows.filter(r=>r.type==='刪除').map(r=>keyOf({date:r.date,store:r.store,client_name:r.name})));
+  if(checked.replace)adds.forEach(r=>delKeys.add(keyOf({date:r.date,store:r.store,client_name:r.name})));
+  const ids=new Set(adds.map(r=>r.month+'_'+r.kind));
+  delKeys.forEach(k=>{const m=k.slice(0,7);['RAW','PROD','YQ'].forEach(kd=>ids.add(m+'_'+kd));});
+  if(!confirm('確定匯入？新增 '+adds.length+' 筆'+(delKeys.size?'，並先移除 '+delKeys.size+' 位客人（日期＋門市）的舊資料':'')+'。'))return;
+  $('btnImport').disabled=true;$('impMsg').className='msg';$('impMsg').textContent='匯入中…';
+  try{
+    const base=Date.now()*100;
+    const res=await runTransaction(db,async tx=>{
+      const refs=[...ids].sort().map(id=>doc(db,COL,id));
+      const snaps=await Promise.all(refs.map(r=>tx.get(r)));
+      const before={},revs={};let removed=0,added=0;const touched=[];
+      snaps.forEach((s,i)=>{
+        const id=refs[i].id;const [month,kind]=[id.slice(0,7),id.slice(8)];
+        const cur=s.exists()?(s.data().records||[]):null;
+        let recs=(cur||[]).filter(r=>!delKeys.has(keyOf(r)));
+        const rm=(cur||[]).length-recs.length;
+        const mine=adds.filter(r=>r.month===month&&r.kind===kind);
+        mine.forEach((r,j)=>recs.push({date:r.date,month:r.month,activity:r.act,act_price:r.price,client_type:r.ctype,client_name:r.name,subtotal:r.sub,ext_revenue:r.ext,store:r.store,period:r.period,_o:base+adds.indexOf(r)}));
+        if(!rm&&!mine.length)return;   // 這份文件沒變
+        removed+=rm;added+=mine.length;touched.push(id);
+        before[id]=cur===null?null:JSON.parse(JSON.stringify(cur));
+        const rev=Math.random().toString(36).slice(2,10);revs[id]=rev;
+        tx.set(refs[i],{...JSON.parse(JSON.stringify({month,kind,records:recs,updatedBy:user.email,rev})),updatedAt:serverTimestamp()});
+      });
+      const logData={by:user.email,text:checked.text,replace:checked.replace,added,removed,docs:touched,before,revs,undone:false};
+      if(JSON.stringify(logData).length>950000)throw new Error('這次匯入影響的資料太大，無法寫入復原紀錄。請分批匯入。');
+      tx.set(doc(collection(db,LOG)),{...logData,at:serverTimestamp()});
+      return {added,removed,touched};
+    });
+    $('impMsg').className='msg ok';
+    $('impMsg').innerHTML='✅ 匯入完成：新增 '+res.added+' 筆、移除舊資料 '+res.removed+' 筆（'+res.touched.join('、')+'）。<a href="'+REPORT_URL+'" target="_blank">打開報表看看</a>';
+    checked=null;await loadDB();
+  }catch(e){$('impMsg').className='msg bad';$('impMsg').textContent='❌ 匯入失敗，資料沒有變動：'+e.message;}
+};
+
+// ── 整理指令 ──
+const DEFAULT_PROMPT=`你是「原渥集團活動成效統計」的資料整理助手。我會貼上門市日報截圖（原渥門市：大安、館前、忠孝、東門、板橋、台中；原綺醫美：台北原綺、台中原綺）。請判讀每位客人「當次到店」的購買內容，輸出可以直接貼進匯入頁的文字。
+
+【輸出格式】
+全部放在「一個」程式碼區塊裡，一行一筆，用半形逗號分隔，數字不要加千分位、不要加 $：
+類型,日期,門市,客別,客戶姓名,活動,活動價,小計,衍伸
+- 類型：課程（體驗、課程、活動組合、療程加購、原綺醫美療程、手續費、回宮禮）或 產品（日報「自有產品」欄的產品）
+- 日期：例如 11/26
+- 門市：大安、館前、忠孝、東門、板橋、台中、台北原綺、台中原綺
+- 客別：照日報寫 新客 或 舊客
+- 每位客人前面加一行說明：# 門市 日期 姓名 V=到店總額（匯入頁會略過 # 開頭的行）
+
+【到店總額 V】
+V＝這位客人這次到店所有付費項目的金額加總（課程金額＋自有產品金額，含手續費；不含純消耗、贈品）。通常等於日報的小計。
+如果日報分成兩列（例如一列純消耗 0 元、一列購買），把同一位客人同一天的金額加在一起算一次到店。
+
+【小計、衍伸怎麼算】（先列課程，再列產品；產品裡先列有活動標示的雙11產品）
+課程：
+1. 這位客人的第一行課程：小計＝V
+2. 其他課程行：小計＝活動價
+3. 每一種活動「第一次出現」的那一行：衍伸＝V −（這種活動在這次到店的金額合計）
+   例：雙拼C 買 3 組＋童顏B，V＝34996 → 雙拼C 第一行衍伸＝34996−29997＝4999，童顏B 衍伸＝34996−4999＝29997
+4. 同一種活動重複的行（第 2、3 組…）：衍伸＝0
+   例：只買雙拼C 6 組，V＝59994 → 第一行 小計59994、衍伸0，其餘 5 行 小計9999、衍伸0
+產品：
+1. 第一行產品：小計＝V，衍伸＝V −（同名活動產品的金額合計）
+2. 其他產品行：小計＝該筆金額，衍伸＝0
+只買產品、沒買課程的客人也一樣：第一行產品小計＝V。
+0 元的行（回宮禮）：活動價、小計、衍伸都是 0。
+訂金補尾款：活動價用活動全額，小計用今天實際付的金額，衍伸＝小計−活動價（可以是負數）。
+
+【活動名稱】（請用「→」後面的名稱）
+- 雙11A／EVENT 2：美胸1堂＋珍波野1盒 $1999 → 美胸A
+- 雙11B／EVENT 1／雙11顏值提升／童顏B：童顏5000發＋P4 1盒 $4999 → 童顏B
+- 9999雙拼A → 雙拼A（9999）
+- 9999雙拼B：無針水光4堂＋P4 4盒 → 雙拼B（9999）
+- 9999雙拼C／EVENT 3：童顏10000發＋P4 4盒 → 雙拼C（9999）
+- 雙11大禮包：小香肩2堂＋音波2堂 $11111 → 雙11大禮包
+- 買 N 組就輸出 N 行（例如「雙拼C 3組 $29997」→ 3 行 雙拼C 9999）
+- 原綺：皮秒A（3999）、皮秒B（4999）、皮秒療程套組（15000，買幾組輸出幾行）；其他醫美照日報名稱，例如 仙女玻尿酸、再生針、加購玻尿酸1CC、抗痘配方3堂、加購抗痘配方
+- 體驗：「體驗」＋項目，例如 體驗無針水光、體驗音波、體驗體雕、體驗小香肩、體驗美胸
+- 課程：「課程」＋內容，例如 課程無針水光5堂贈5支、課程小香肩14堂贈6堂、課程體雕30贈20堂
+- 寫在「課程金額」欄的加購：「加購」＋品名，例如 加購抗皺精華、加購濃縮精華(抗痘)、加購胜肽美白精華
+- 刷卡手續費：手續費（算進 V）
+- 以前付過訂金、今天補尾款的活動：活動價用活動全額（算法見上面「訂金補尾款」）
+- 分期（中租／仲xx期）照全額算
+
+【產品】（類型寫「產品」，一個品項一行）
+- 日報標示【雙11產品】、同品項買二送一、雙11同品項2贈1 的品項 → 活動名稱「雙11-門市產品買二送一」，活動價＝該品項金額
+- 沒有雙11標示的產品（VIP折扣、一般購買）→「加購」＋品名，例如 加購洗臉慕斯、加購化妝水、加購賦活因子、加購玻色因、加購胜肽面膜
+- 活動組合裡附的贈品「不要」另外列產品：童顏B 的 P4、雙拼B／雙拼C 的 P4、美胸A 的珍波野或P4美白粉、皮秒A／皮秒療程套組 的 P4、課程附的濃縮精華
+
+【贈品】
+- 黃仁勳回宮禮（日報寫「11/24預約好禮」「開紅預約禮」「回宮禮」，贈P4或液態超皮秒／蜂巢皮秒油）→ 一行 課程,日期,門市,客別,姓名,回宮禮,0,0,0（就算這位客人沒有其他消費也要列）
+- 其他贈品（帆布袋、沐浴露、Google評論禮、小提袋）不用列
+- 只有純消耗、沒有付費也沒有回宮禮的客人不用列
+
+【更正或刪除】
+匯入頁預設會「取代相同日期＋門市＋客人的舊資料」，所以要更正某位客人，就把他那天的所有行重新完整輸出一次。
+要整個刪除某位客人那天的資料：刪除,日期,門市,,姓名
+
+【輸出前自我檢查】
+- 每位客人：課程金額合計＋產品金額合計＝日報小計（＝V）
+- 看不清楚、金額加不起來、或不確定是哪個活動的，不要猜，在程式碼區塊外面列出來問我
+
+【範例】
+# 大安 11/26 連黛玲 V=59994
+課程,11/26,大安,舊客,連黛玲,雙拼C,9999,59994,0
+課程,11/26,大安,舊客,連黛玲,雙拼C,9999,9999,0
+課程,11/26,大安,舊客,連黛玲,雙拼C,9999,9999,0
+課程,11/26,大安,舊客,連黛玲,雙拼C,9999,9999,0
+課程,11/26,大安,舊客,連黛玲,雙拼C,9999,9999,0
+課程,11/26,大安,舊客,連黛玲,雙拼C,9999,9999,0
+課程,11/26,大安,舊客,連黛玲,回宮禮,0,0,0
+# 板橋 11/26 王暄蕙 V=6359
+課程,11/26,板橋,舊客,王暄蕙,加購胜肽美白精華,600,6359,5759
+產品,11/26,板橋,舊客,王暄蕙,雙11-門市產品買二送一,1760,6359,4599
+產品,11/26,板橋,舊客,王暄蕙,加購玻色因,3999,3999,0
+# 東門 11/26 賴姿云 V=14998
+課程,11/26,東門,舊客,賴姿云,童顏B,4999,14998,9999
+課程,11/26,東門,舊客,賴姿云,雙拼C,9999,9999,4999
+# 台中原綺 11/26 鄭宇珊 V=21000
+課程,11/26,台中原綺,舊客,鄭宇珊,皮秒療程套組,15000,21000,6000
+課程,11/26,台中原綺,舊客,鄭宇珊,抗痘配方3堂,6000,6000,15000
+# 館前 11/25 盧羿彣 V=0
+課程,11/25,館前,舊客,盧羿彣,回宮禮,0,0,0`;
+async function loadPrompt(){
+  try{const s=await getDoc(doc(db,SET,'prompt'));$('promptTxt').value=s.exists()&&s.data().text?s.data().text:DEFAULT_PROMPT;}
+  catch(e){$('promptTxt').value=DEFAULT_PROMPT;}
+}
+$('btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('promptTxt').value);$('promptMsg').className='msg ok';$('promptMsg').textContent='已複製';}catch(e){$('promptTxt').select();document.execCommand('copy');$('promptMsg').textContent='已複製';}};
+$('btnSavePrompt').onclick=async()=>{try{await setDoc(doc(db,SET,'prompt'),{text:$('promptTxt').value,updatedBy:user.email,updatedAt:serverTimestamp()});$('promptMsg').className='msg ok';$('promptMsg').textContent='已儲存';}catch(e){$('promptMsg').className='msg bad';$('promptMsg').textContent='儲存失敗：'+e.message;}};
+$('btnResetPrompt').onclick=()=>{if(confirm('把編輯框換回預設內容？（要按「儲存」才會生效）'))$('promptTxt').value=DEFAULT_PROMPT;};
+
+// ── 匯入紀錄／復原 ──
+let LOGS=[];
+async function loadLogs(){
+  const s=await getDocs(query(collection(db,LOG),orderBy('at','desc'),limit(40)));
+  LOGS=s.docs.map(d=>({id:d.id,...d.data()}));
+  let h='<tr><th>時間</th><th>操作者</th><th>新增</th><th>移除</th><th>影響文件</th><th>內容</th><th></th></tr>';
+  LOGS.forEach((l,i)=>{
+    const t=l.at&&l.at.toDate?l.at.toDate().toLocaleString('zh-TW'):'';
+    const preview=esc((l.text||'').split('\n').filter(x=>x.trim()&&!x.startsWith('#')).slice(0,3).join(' / '));
+    h+='<tr><td>'+t+'</td><td>'+esc(l.by)+'</td><td class="n">'+l.added+'</td><td class="n">'+l.removed+'</td><td>'+esc((l.docs||[]).join('、'))+'</td><td class="m" title="'+esc(l.text)+'">'+preview+'…</td><td>'+(l.undone?'已復原（'+esc(l.undoneBy||'')+'）':'<button class="b d" data-undo="'+i+'">復原</button>')+'</td></tr>';
+  });
+  $('logTbl').innerHTML=h;
+  $('logTbl').querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>undo(LOGS[+b.dataset.undo]));
+}
+async function undo(l){
+  const ids=Object.keys(l.before||{});
+  const later=[];
+  for(const id of ids){const s=await getDoc(doc(db,COL,id));const rev=s.exists()?s.data().rev:null;if(rev!==l.revs[id])later.push(id);}
+  let msg='復原這次匯入？會把 '+ids.join('、')+' 還原成匯入前的內容。';
+  if(later.length)msg='⚠️ 注意：'+later.join('、')+' 在這次匯入之後又有人匯入過。\n復原會連後來那些匯入的內容一起蓋掉（只還原到這次匯入之前）。\n\n確定還是要復原嗎？';
+  if(!confirm(msg))return;
+  try{
+    await runTransaction(db,async tx=>{
+      const lref=doc(db,LOG,l.id);const ls=await tx.get(lref);
+      if(ls.data().undone)throw new Error('這筆已經復原過了');
+      for(const id of ids){
+        const ref=doc(db,COL,id);
+        if(l.before[id]===null)tx.delete(ref);
+        else tx.set(ref,{month:id.slice(0,7),kind:id.slice(8),records:l.before[id],updatedBy:user.email,updatedAt:serverTimestamp(),rev:Math.random().toString(36).slice(2,10)});
+      }
+      tx.update(lref,{undone:true,undoneBy:user.email,undoneAt:serverTimestamp()});
+    });
+    alert('已復原');await loadLogs();await loadDB();
+  }catch(e){alert('復原失敗：'+e.message);}
+}
+$('btnLogReload').onclick=()=>loadLogs();
+
+// ── 查詢 ──
+function fillQueryOptions(){
+  const recs=allRecs();
+  const ms=[...new Set(recs.map(r=>r.month))].sort().reverse();
+  const cur=$('qMonth').value;
+  $('qMonth').innerHTML='<option value="">全部</option>'+ms.map(m=>'<option>'+m+'</option>').join('');
+  $('qMonth').value=cur||ms[0]||'';
+  if(!$('qStore').options.length)$('qStore').innerHTML='<option value="">全部</option>'+[...ST,...YQS].map(s=>'<option>'+s+'</option>').join('');
+}
+$('btnQuery').onclick=()=>{
+  const m=$('qMonth').value,st=$('qStore').value,d=$('qDate').value,nm=$('qName').value.trim(),ac=$('qAct').value.trim();
+  const rs=allRecs().filter(r=>(!m||r.month===m)&&(!st||r.store===st)&&(!d||r.date===d)&&(!nm||String(r.client_name).includes(nm))&&(!ac||String(r.activity).includes(ac)))
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.store+a.client_name).localeCompare(b.store+b.client_name)||(a._o||0)-(b._o||0));
+  let h='<tr><th>類別</th><th>日期</th><th>門市</th><th>客別</th><th>客人</th><th>活動</th><th>活動價</th><th>小計</th><th>衍伸</th></tr>';
+  rs.slice(0,1000).forEach(r=>{h+='<tr><td>'+KIND_LABEL[r._kind]+'</td><td>'+r.date+'</td><td>'+esc(r.store)+'</td><td>'+esc(r.client_type)+'</td><td>'+esc(r.client_name)+'</td><td>'+esc(r.activity)+'</td><td class="n">'+fmt(r.act_price)+'</td><td class="n">'+fmt(r.subtotal)+'</td><td class="n">'+fmt(r.ext_revenue)+'</td></tr>';});
+  $('qTbl').innerHTML=h;
+  $('qMsg').textContent='共 '+rs.length+' 筆'+(rs.length>1000?'（只顯示前 1000 筆）':'')+'｜活動價合計 '+fmt(rs.reduce((a,r)=>a+(r.act_price||0),0));
+};
+
+// ── 分頁、登入 ──
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t.dataset.t));
+  if(t.dataset.t==='log'&&isEditor)loadLogs().catch(e=>alert('讀取紀錄失敗：'+e.message));
+});
+$('btnLogin').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>alert('登入失敗：'+e.message));
+$('btnLogout').onclick=()=>signOut(auth);
+onAuthStateChanged(auth,u=>{
+  user=u;isEditor=!!u&&EDITORS.includes(u.email);
+  $('who').innerHTML=u?esc(u.email)+(isEditor?'（編輯者）':' <span style="color:#f87171">（不在白名單，不能匯入）</span>'):'未登入（可以看整理指令和查詢）';
+  $('btnLogin').style.display=u?'none':'';$('btnLogout').style.display=u?'':'none';
+  $('impLock').style.display=isEditor?'none':'';$('impBody').style.display=isEditor?'':'none';
+  $('logLock').style.display=isEditor?'none':'';$('logBody').style.display=isEditor?'':'none';
+  $('btnSavePrompt').disabled=!isEditor;
+});
+loadPrompt();
+loadDB().catch(e=>{$('who').textContent='讀取資料失敗：'+e.message;});
+</script>
+</body>
+</html>

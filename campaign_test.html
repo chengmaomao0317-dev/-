@@ -1,0 +1,2328 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>【測試版】原渥集團｜活動成效統計</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang TC','Microsoft JhengHei',sans-serif;background:#f5f7fa;color:#1e293b;min-height:100vh}
+
+/* ── Header ── */
+.header{background:#000;padding:14px 32px;border-bottom:1px solid #1a1a1a}
+.header-inner{display:flex;align-items:center;gap:18px}
+.logo-svg{height:52px;width:auto;flex-shrink:0}
+.header-divider{width:1px;height:42px;background:#2a2a2a;flex-shrink:0}
+.header-text .header-title{font-size:16px;font-weight:700;color:#e5e7eb;letter-spacing:.3px}
+.header p{font-size:11px;color:#4b5563;margin-top:3px}
+
+/* ── Filters ── */
+.filters{padding:14px 32px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.filter-label{font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid transparent;transition:all .15s;white-space:nowrap;margin:2px}
+.pill:hover{opacity:.8}
+/* Date filter row */
+.date-bar{padding:10px 32px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dq-btn{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid #e2e8f0;background:#f8fafc;color:#475569;transition:all .15s;white-space:nowrap}
+.dq-btn:hover{background:#f1f5f9}
+.dq-btn.active{background:#eff6ff;color:#2563eb;border-color:#bfdbfe}
+.date-inputs{display:flex;align-items:center;gap:6px;margin-left:4px}
+.act-filter-sel{font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px;border:1.5px solid #e2e8f0;background:#f8fafc;color:#475569;cursor:pointer;outline:none;min-width:180px;height:30px}
+.act-filter-sel:focus{border-color:#bfdbfe;background:#eff6ff;color:#2563eb}
+.date-inputs input[type=date]{padding:4px 8px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:12px;color:#1e293b;background:#fff;cursor:pointer;outline:none}
+.date-inputs input[type=date]:focus{border-color:#bfdbfe}
+.date-sep{font-size:12px;color:#94a3b8}
+/* Upload button (in date bar) */
+.print-btn{padding:5px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:none;background:linear-gradient(135deg,#64748b,#475569);color:#fff;transition:all .2s;white-space:nowrap;box-shadow:0 1px 4px rgba(100,116,139,.3)}
+.print-btn:hover{opacity:.9}
+.print-btn:active{transform:translateY(1px)}
+@media print{
+  .header,.month-rail,.dq-wrap,.date-wrap,.print-btn,#timeline-back,.tab-bar{display:none!important}
+  .page-body{display:block!important}
+  .main-area{width:100%!important;padding:0!important}
+  .activity-group{break-inside:avoid;margin-bottom:12px}
+  .act-section{break-inside:avoid}
+  .group-body,.act-body{display:block!important}
+  body{background:#fff!important;color:#000!important}
+  .brand-header{background:#f1f5f9!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* ── Page body: month rail + main area ── */
+.page-body{display:flex;align-items:flex-start}
+
+
+
+/* ── Main area (right of rail) ── */
+.main-area{flex:1;min-width:0}
+
+
+/* ── Content ── */
+.content{padding:0 28px 40px}
+
+/* ── Brand section header (collapsible) ── */
+.brand-header{display:flex;align-items:center;justify-content:space-between;padding:13px 20px;border-radius:14px;cursor:pointer;user-select:none;border:1px solid;margin:20px 0 4px;transition:filter .15s;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.brand-header:hover{filter:brightness(.97)}
+.bh-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bh-title{font-size:15px;font-weight:800}
+.bh-date{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.bh-right{display:flex;align-items:center;gap:14px}
+.bh-cnt{font-size:11px;font-weight:600;white-space:nowrap}
+.bh-chev{font-size:12px;color:#94a3b8;transition:transform .25s;flex-shrink:0}
+.bh-chev.open{transform:rotate(180deg)}
+/* 原渥 palette */
+.bh-yuanwo{background:linear-gradient(135deg,#f0f7ff,#dbeafe);border-color:#93c5fd}
+.bh-yuanwo .bh-title{color:#1e40af}
+.bh-yuanwo .bh-date{background:#bfdbfe;color:#1e3a8a}
+.bh-yuanwo .bh-cnt{color:#2563eb}
+/* 原綺 palette */
+.bh-yuanqi{background:linear-gradient(135deg,#fdf2f8,#fce7f3);border-color:#f9a8d4}
+.bh-yuanqi .bh-title{color:#9d174d}
+.bh-yuanqi .bh-date{background:#fbcfe8;color:#831843}
+.bh-yuanqi .bh-cnt{color:#db2777}
+.bh-prod{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border-color:#86efac}
+.bh-prod .bh-title{color:#065f46}
+.bh-prod .bh-date{background:#bbf7d0;color:#064e3b}
+.bh-prod .bh-cnt{color:#059669}
+
+/* ── Store pill separator ── */
+.store-sep{width:1px;height:20px;background:#e2e8f0;display:inline-block;margin:0 4px;vertical-align:middle}
+
+/* ── Group ── */
+.activity-group{margin-top:12px;border:1px solid #e2e8f0;border-radius:14px;overflow:clip;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.group-header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:#f8fafc;cursor:pointer;user-select:none;transition:background .15s;border-bottom:1px solid #e2e8f0}
+.group-header:hover{background:#f1f5f9}
+.group-header-left{display:flex;align-items:center;gap:12px}
+.group-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.gi-w{background:linear-gradient(135deg,#0ea5e9,#6366f1)}
+.gi-t{background:linear-gradient(135deg,#ec4899,#f43f5e)}
+.gi-j{background:linear-gradient(135deg,#10b981,#059669)}
+.gi-e{background:linear-gradient(135deg,#f97316,#ea580c)}
+.gi-l{background:linear-gradient(135deg,#9333ea,#7c3aed)}
+.gi-b{background:linear-gradient(135deg,#eab308,#ca8a04)}
+.gi-s{background:linear-gradient(135deg,#fbbf24,#f97316)}
+.gi-a{background:linear-gradient(135deg,#06b6d4,#0891b2)}
+.group-title{font-size:15px;font-weight:700;color:#1e293b}
+.group-subtitle{font-size:11px;color:#94a3b8;margin-top:2px}
+.gs-wrap{display:flex;gap:20px;align-items:center}
+.gs-item{text-align:right}.gs-v{font-size:14px;font-weight:700}.gs-l{font-size:10px;color:#94a3b8}
+.chev{font-size:12px;color:#94a3b8;transition:transform .25s}.chev.open{transform:rotate(180deg)}
+.group-body{display:none}.group-body.open{display:block}
+
+/* ── Activity section ── */
+.act-section{border-top:2px solid #e2e8f0}
+.act-section:first-child{border-top:none}
+.act-header{display:flex;align-items:center;justify-content:space-between;padding:13px 20px;cursor:pointer;user-select:none;transition:background .15s}
+.act-header:hover{background:#f8fafc}
+.act-header-left{display:flex;align-items:center;gap:12px}
+/* Price badge */
+.aprice{padding:6px 14px;border-radius:8px;font-size:13px;font-weight:800;white-space:nowrap;letter-spacing:-.2px}
+.aname{font-size:14px;font-weight:700;color:#1e293b}
+.aqswrap{display:flex;gap:16px;align-items:center}
+.aqs{text-align:right}.aqs .v{font-size:13px;font-weight:700}.aqs .l{font-size:10px;color:#94a3b8}
+.achev{font-size:10px;color:#94a3b8;transition:transform .2s;margin-left:8px}.achev.open{transform:rotate(180deg)}
+.act-body{display:none;background:#f8fafc;border-top:1px solid #f1f5f9}.act-body.open{display:block}
+
+/* ── Stats top bar ── */
+.stats-topbar{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;border-bottom:1px solid #e2e8f0;background:#fff}
+.stb-cell{padding:16px 20px;text-align:center;border-right:1px solid #e2e8f0}
+.stb-cell:last-child{border-right:none}
+.stb-lbl{font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.stb-val{font-size:28px;font-weight:800;margin-top:6px;line-height:1}
+.stb-sub{font-size:11px;color:#94a3b8;margin-top:4px}
+
+/* ── Two-column body ── */
+.act-inner{display:grid;grid-template-columns:220px 1fr;gap:0;min-height:150px}
+.act-left{padding:20px;border-right:1px solid #e2e8f0}
+.act-right{padding:16px 20px}
+
+/* ── Ratio section ── */
+.ratio-title{font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px}
+.ratio-item{margin-bottom:12px}
+.ratio-row{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.ratio-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ratio-lbl{font-size:13px;font-weight:700}
+.ratio-cnt{font-size:12px;color:#94a3b8;margin-left:auto}
+.ratio-bar-bg{height:8px;border-radius:4px;background:#e2e8f0;overflow:hidden;margin-top:2px}
+.ratio-fill{height:100%;border-radius:4px}
+.r-new{background:linear-gradient(90deg,#78350f,#92400e)}.r-old{background:linear-gradient(90deg,#374151,#6b7280)}
+.total-box{margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0}
+.total-box-lbl{font-size:11px;color:#94a3b8;font-weight:600}
+.total-box-val{font-size:20px;font-weight:800;color:#1e293b;margin-top:4px}
+
+/* ── Store table ── */
+.tbl-title{font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.twrap{border-radius:10px;border:1px solid #e2e8f0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.stbl{width:100%;border-collapse:collapse;font-size:12px;min-width:520px}
+.stbl th{background:#f8fafc;color:#94a3b8;font-weight:600;padding:8px 12px;text-align:center;font-size:10px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid #e2e8f0;cursor:pointer;user-select:none;white-space:nowrap;vertical-align:middle}
+.stbl th:hover{color:#2563eb;background:#eff6ff}
+.stbl th.sort-desc::after{content:' ↓';opacity:.7}
+.stbl th.sort-asc::after{content:' ↑';opacity:.7}
+.stbl td{padding:9px 12px;border-top:1px solid #f1f5f9;text-align:center;color:#475569;vertical-align:middle}
+.stbl td:first-child{text-align:left;font-weight:600;color:#1e293b;white-space:nowrap}
+.stbl .trow{background:#1a1a1a;font-weight:700}
+.stbl .trow td{color:#f9fafb;border-top:2px solid #000}
+.sdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
+.tn{color:#92400e;font-weight:600}.to{color:#374151;font-weight:600}
+.td2{color:#10b981;font-weight:600}.te{color:#f59e0b;font-weight:600}.tt{color:#1e293b;font-weight:700}
+
+/* ── Activity description (shown in header) ── */
+.aname-desc{font-size:11px;color:#78716c;margin-top:5px;line-height:1.55;max-width:560px}
+
+/* ── #brand-bar: shown above summary cards when single-brand view ── */
+#brand-bar{padding:8px 28px 0;display:none}
+#brand-bar.show{display:block}
+#brand-bar .brand-header{margin:0;cursor:default}
+#brand-bar .brand-header:hover{filter:none}
+
+@media(max-width:1000px){
+  .act-inner{grid-template-columns:1fr}
+  .act-left{border-right:none;border-bottom:1px solid #e2e8f0}
+  .act-right{padding:12px 8px}
+  .stats-topbar{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .stb-cell{min-width:100px;flex-shrink:0}
+  .content{padding-left:12px;padding-right:12px}
+  .filters{padding:12px 16px}
+  .twrap{border-radius:8px}
+  .stbl{min-width:480px}
+}
+
+/* ── Tab bar ── */
+.sticky-top{position:sticky;top:0;z-index:50;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.tab-bar{display:flex;background:#fff;border-bottom:2px solid #e2e8f0;padding:0 24px}
+.tab-btn{padding:13px 22px;font-size:13px;font-weight:700;cursor:pointer;border:none;background:transparent;color:#94a3b8;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .15s;letter-spacing:.2px}
+.tab-btn:hover{color:#475569;background:#f8fafc}
+.tab-btn.active{color:#2563eb;border-bottom-color:#2563eb}
+
+/* ── Gantt / Timeline tab ── */
+.gantt-wrap{padding:20px 28px 48px}
+.gantt-title{font-size:16px;font-weight:800;color:#1e293b;margin-bottom:4px}
+.gantt-subtitle{font-size:12px;color:#94a3b8;margin-bottom:20px}
+.gantt-legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0}
+.gantt-legend-item{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#374151}
+.gantt-legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.gantt-outer{overflow-x:auto;border:1px solid #e2e8f0;border-radius:14px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.gantt-inner{min-width:700px}
+.gantt-head{display:flex;background:#f8fafc;border-bottom:2px solid #e2e8f0;position:sticky;top:0;z-index:5}
+.gantt-name-hdr{width:210px;min-width:210px;padding:10px 14px;font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;border-right:1px solid #e2e8f0;position:sticky;left:0;z-index:8;background:#f8fafc}
+.gantt-timeline-hdr{flex:1;position:relative;height:48px}
+.gantt-month-tick{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:8px;pointer-events:none}
+.gantt-month-tick .yr{font-size:9px;font-weight:600;color:#94a3b8;line-height:1}
+.gantt-month-tick .mo{font-size:11px;font-weight:800;color:#475569;line-height:1;margin-top:2px}
+.gantt-vline{position:absolute;top:0;bottom:0;width:1px;background:#e2e8f0}
+.gantt-brand-hdr{display:flex;align-items:center;border-bottom:1px solid #e2e8f0}
+.gantt-brand-hdr-name{width:210px;min-width:210px;padding:8px 14px;border-right:1px solid #e2e8f0;position:sticky;left:0;z-index:3}
+.gantt-brand-pill{font-size:12px;font-weight:800;color:#fff;padding:3px 12px;border-radius:20px;display:inline-block}
+.gantt-brand-hdr-bar{flex:1;position:relative;height:34px}
+.gantt-row{display:flex;align-items:center;border-bottom:1px solid #f1f5f9}
+.gantt-row:last-child{border-bottom:none}
+.gantt-row-name{width:210px;min-width:210px;font-size:12px;font-weight:600;color:#374151;padding:0 8px 0 10px;border-right:1px solid #f1f5f9;height:32px;display:flex;align-items:center;gap:4px;position:sticky;left:0;z-index:3;background:#fff;cursor:pointer;user-select:none}
+.gantt-row-bar{flex:1;position:relative;height:32px}
+.gantt-bar{position:absolute;height:20px;top:6px;border-radius:6px;display:flex;align-items:center;padding:0 6px;font-size:10px;font-weight:700;color:rgba(255,255,255,.92);overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.15);gap:2px}
+.gantt-bar-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.gantt-bar-date{font-size:9px;flex-shrink:0;opacity:.9;white-space:nowrap;font-weight:600}
+.gantt-ongoing-arrow{flex-shrink:0;margin-left:1px;opacity:.8}
+.gantt-expand-icon{font-size:10px;color:#94a3b8;flex-shrink:0;width:14px;user-select:none}
+.gantt-name-text{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gantt-jump-btn{flex-shrink:0;font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;border:1.5px solid #bfdbfe;background:#eff6ff;color:#2563eb;cursor:pointer;white-space:nowrap;transition:all .15s;line-height:1.6}
+.gantt-brand-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.gantt-brand-filter-label{font-size:11px;color:#94a3b8;font-weight:600;margin-right:4px}
+.gbf-btn{padding:4px 16px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:2px solid;transition:all .15s;background:#fff;white-space:nowrap}
+.gbf-btn[data-brand="all"]{border-color:#64748b;color:#64748b}
+.gbf-btn[data-brand="all"].active{background:#64748b;color:#fff}
+.gbf-btn[data-brand="原綺"]{border-color:#ec4899;color:#ec4899}
+.gbf-btn[data-brand="原綺"].active{background:#ec4899;color:#fff}
+.gbf-btn[data-brand="原渥"]{border-color:#2563eb;color:#2563eb}
+.gbf-btn[data-brand="原渥"].active{background:#2563eb;color:#fff}
+.gbf-btn[data-brand="門市產品"]{border-color:#059669;color:#059669}
+.gbf-btn[data-brand="門市產品"].active{background:#059669;color:#fff}
+.gbf-btn[data-brand="線上通路"]{border-color:#6366f1;color:#6366f1}
+.gbf-btn[data-brand="線上通路"].active{background:#6366f1;color:#fff}
+.gantt-jump-btn:hover{background:#dbeafe;border-color:#93c5fd}
+.act-period-btn{font-size:12px;font-weight:700;padding:5px 14px;border-radius:8px;border:none;background:linear-gradient(135deg,#1a1a1a,#374151);color:#fff;cursor:pointer;white-space:nowrap;transition:all .15s;line-height:1.6;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.act-period-btn:hover{background:linear-gradient(135deg,#000,#1a1a1a);box-shadow:0 2px 10px rgba(0,0,0,.4);transform:translateY(-1px)}
+.gantt-detail-row{display:block;background:#fafafa;border-bottom:1px solid #f1f5f9;padding:7px 20px 9px 26px;font-size:11px;color:#475569;line-height:1.75}
+.gantt-detail-desc{margin-bottom:6px}
+.group-pr{font-size:10px;color:#94a3b8;font-weight:400;margin-left:6px;vertical-align:middle}
+.anc{font-size:10.5px;color:#64748b;margin-top:2px}
+.gantt-sub-list{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.gantt-sub-row{display:flex;align-items:center;gap:8px;padding:4px 8px;background:#f1f5f9;border-radius:6px;border-left:3px solid #ec4899}
+.gantt-sub-name{font-weight:600;color:#1e293b;min-width:140px;font-size:11px}
+.gantt-sub-desc{flex:1;color:#64748b;font-size:10.5px}
+/* ── Back-to-timeline bar ── */
+#timeline-back{display:none;position:fixed;bottom:28px;right:28px;z-index:300;background:#fff;border:2px solid #93c5fd;border-radius:28px;padding:10px 18px 10px 14px;box-shadow:0 6px 24px rgba(59,130,246,.22);align-items:center;gap:10px;white-space:nowrap;animation:tbSlideUp .22s ease}
+#timeline-back.show{display:flex}
+@keyframes tbSlideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.back-btn{font-size:13px;font-weight:800;padding:0;border:none;background:transparent;color:#2563eb;cursor:pointer;letter-spacing:.2px}
+.back-btn:hover{text-decoration:underline}
+.back-hint{font-size:11px;color:#93c5fd;padding-left:4px;border-left:1.5px solid #bfdbfe}
+.gantt-row:hover .gantt-row-name{background:#f8fafc}.gantt-row:hover .gantt-row-bar{background:rgba(0,0,0,.01)}
+.gantt-bar.ongoing{border-radius:6px 2px 2px 6px}
+.gantt-today{position:absolute;top:0;bottom:0;width:2px;background:#ef4444;border-radius:1px;z-index:10}
+.gantt-today-lbl{position:absolute;top:2px;left:3px;font-size:9px;font-weight:700;color:#ef4444;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-inner">
+    <svg class="logo-svg" viewBox="0 0 260 56" xmlns="http://www.w3.org/2000/svg">
+      <text x="130" y="36" font-family="-apple-system,'Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="34" fill="#ffffff" text-anchor="middle" letter-spacing="1">LA LUEUR</text>
+      <text x="130" y="52" font-family="'PingFang TC','Microsoft JhengHei',sans-serif" font-weight="300" font-size="11" fill="#9ca3af" text-anchor="middle" letter-spacing="9">原 渥 集 團</text>
+    </svg>
+    <div class="header-divider"></div>
+    <div class="header-text">
+      <div class="header-title">活動成效統計</div>
+      <p id="hsub">載入中…</p>
+    </div>
+    <a class="camp-import-link" href="campaign_import.html">資料匯入</a>
+  </div>
+</div>
+<div class="sticky-top">
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="stats" onclick="switchTab('stats')">📊 成效統計</button>
+  <button class="tab-btn" data-tab="timeline" onclick="switchTab('timeline')">📅 活動走期</button>
+</div>
+<div id="timeline-back">
+  <button class="back-btn" onclick="switchTab('timeline')">← 返回活動走期</button>
+  <span class="back-hint" id="back-hint-text"></span>
+</div>
+<div id="stats-bar">
+<div class="filters">
+  <span class="filter-label">門市</span>
+  <div id="sp"></div>
+</div>
+<div class="date-bar">
+  <span class="filter-label">日期</span>
+  <div id="dqb"></div>
+  <div class="date-inputs" id="custom-dates" style="display:none">
+    <input type="date" id="d-from" oninput="onDateInput()">
+    <span class="date-sep">—</span>
+    <input type="date" id="d-to" oninput="onDateInput()">
+  </div>
+  <span class="filter-label" style="margin-left:8px">月份</span>
+  <select id="mo-filter" class="act-filter-sel" onchange="_setMonth(this.value)"><option value="">全部月份</option></select>
+  <span class="filter-label" style="margin-left:4px">活動</span>
+  <select id="act-filter" class="act-filter-sel" onchange="ACTF=this.value;build()"><option value="">全部活動</option></select>
+  <button class="print-btn" onclick="printDashboard()" title="列印或另存為 PDF">🖨️ 列印 / PDF</button>
+</div>
+</div><!-- /stats-bar -->
+</div><!-- /sticky-top -->
+<div id="tab-stats">
+<div class="page-body">
+  <div class="main-area" style="min-width:0;flex:1">
+    <div id="brand-bar"></div>
+
+    <div class="content" id="MC"></div>
+  </div>
+</div>
+</div>
+<div id="tab-timeline" style="display:none">
+  <div class="gantt-wrap" id="gantt-container"></div>
+</div>
+<style>
+#camp-src{position:fixed;left:10px;bottom:10px;z-index:9999;font-size:11px;padding:4px 10px;border-radius:8px;background:rgba(15,23,42,.78);color:#e2e8f0;pointer-events:none}
+#camp-src.bad{background:#dc2626;color:#fff}
+#camp-loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(245,247,250,.85);z-index:9998;font-size:14px;color:#475569}
+.camp-import-link{margin-left:auto;font-size:12px;font-weight:600;color:#e5e7eb;text-decoration:none;border:1px solid #374151;border-radius:8px;padding:6px 12px}
+.camp-import-link:hover{background:#1f2937}
+@media print{#camp-src,.camp-import-link{display:none}}
+</style>
+<div id="camp-loading">資料載入中…</div>
+<script>
+// ── 資料載入器：從 Firestore 讀 camp_months，讀不到就用 campaign_data.js 備援 ──
+window.__campReady=(async()=>{
+  try{
+    const FB='https://www.gstatic.com/firebasejs/10.12.2/';
+    const [{initializeApp},{getFirestore,collection,getDocs},{firebaseConfig}]=await Promise.all([
+      import(FB+'firebase-app.js'),import(FB+'firebase-firestore.js'),import('./firebase-config.js')
+    ]);
+    const db=getFirestore(initializeApp(firebaseConfig));
+    const snap=await getDocs(collection(db,'camp_months'));
+    const out={RAW:[],PROD:[],YQ:[]};
+    snap.docs.forEach(d=>{const x=d.data();if(out[x.kind])out[x.kind].push(...(x.records||[]));});
+    if(!out.RAW.length)throw new Error('Firestore 沒有資料');
+    for(const k in out){out[k].sort((a,b)=>(a._o||0)-(b._o||0));out[k].forEach(r=>{delete r._o;});}
+    return {RAW:out.RAW,YQ_RAW:out.YQ,PROD_RAW:out.PROD,source:'Firestore',ok:true};
+  }catch(e){
+    console.error('[活動成效] Firestore 讀取失敗，改用備援檔',e);
+    await new Promise((res,rej)=>{const s=document.createElement('script');s.src='campaign_data.js?v='+Date.now();s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+    const d=window.CAMP_DATA;
+    return {RAW:d.RAW,YQ_RAW:d.YQ_RAW,PROD_RAW:d.PROD_RAW,source:'campaign_data.js（備援）',ok:false,err:String(e&&e.message||e)};
+  }
+})();
+window.__campReady.then(d=>{
+  window.__CAMP=d;
+  const s=document.createElement('script');
+  s.textContent=document.getElementById('camp-main').textContent;
+  document.body.appendChild(s);
+  const ld=document.getElementById('camp-loading');if(ld)ld.remove();
+  const b=document.createElement('div');b.id='camp-src';
+  b.textContent='資料來源：'+d.source+'｜原渥 '+d.RAW.length+'・產品 '+d.PROD_RAW.length+'・原綺 '+d.YQ_RAW.length+' 筆';
+  if(!d.ok){b.className='bad';b.textContent='⚠️ 雲端資料讀取失敗，顯示的是備份資料，可能不是最新｜'+b.textContent;}
+  document.body.appendChild(b);
+}).catch(e=>{
+  const ld=document.getElementById('camp-loading');
+  if(ld)ld.innerHTML='<span style="color:#dc2626">資料載入失敗：'+String(e&&e.message||e)+'</span>';
+});
+</script>
+<script type="text/plain" id="camp-main">
+const RAW=window.__CAMP.RAW;
+
+// ─── Store config ───────────────────────────────────────────────────────
+const SC={
+  '東門店':'#1e40af','板橋店':'#2563eb','台中店':'#3b82f6',
+  '忠孝店':'#0369a1','站前店':'#0ea5e9','大安店':'#6366f1',
+  '台北原綺':'#db2777','台中原綺':'#ec4899',
+  '線上通路':'#059669',
+  '產品門市':'#16a34a'
+};
+const ST=['站前店','大安店','忠孝店','東門店','板橋店','台中店'];  // 原渥 stores
+const YQS=['台北原綺','台中原綺'];                                   // 原綺 stores
+
+// ─── Badge styles ────────────────────────────────────────────────────────
+const BADGE={
+  w:'background:#eff6ff;color:#2563eb;border:1.5px solid #bfdbfe',
+  t:'background:#fdf2f8;color:#db2777;border:1.5px solid #fbcfe8',
+  j:'background:#f0fdf4;color:#059669;border:1.5px solid #a7f3d0',
+  e:'background:#fff7ed;color:#ea580c;border:1.5px solid #fed7aa',
+  l:'background:#faf5ff;color:#7c3aed;border:1.5px solid #e9d5ff',
+  b:'background:#fefce8;color:#ca8a04;border:1.5px solid #fde68a',
+  a:'background:#ecfeff;color:#0e7490;border:1.5px solid #a5f3fc',
+  s:'background:#fff7ed;color:#c2410c;border:1.5px solid #fed7aa',
+  px:'background:#f0fdf4;color:#059669;border:1.5px solid #a7f3d0',   // 極萃皙系列
+  ph:'background:#f0fdfa;color:#0f766e;border:1.5px solid #99f6e4',   // 栢HAN系列
+  mp:'background:#fef3c7;color:#92400e;border:1.5px solid #fde68a',   // 母親節產品(歷史)
+};
+
+// ─── 原渥 activity groups ────────────────────────────────────────────────
+const GS=[
+  {k:'w',ic:'💧',lb:'母親節加碼-無針水光',acts:[
+    {k:'無針$999',       lb:'2026競賽-無針水光$999',                                                                  p:999,   pr:'2026/05/14－2026/06/30'},
+    {k:'水光5堂$9999',   lb:'無針水光5堂$9,999 贈P4一盒',                                                            p:9999,  p4:1, pr:'2026/05/14－2026/06/30'},
+    {k:'水光10堂$19999', lb:'無針水光10堂$19,999 贈P4二盒＋面膜擇一',                                                p:19999, p4:2, pr:'2026/05/14－2026/06/30'},
+    {k:'水光20堂$39999', lb:'無針水光20堂$39,999 贈P4三盒+防曬霜+慕斯瓶+保濕/修護面膜擇一+修復精萃10ml',           p:39999, p4:3, pr:'2026/05/14－2026/06/30'},
+  ]},
+  {k:'t',ic:'✨',lb:'母親節加碼-童顏V臉',acts:[
+    {k:'童顏$6000',      lb:'限時加碼-童顏V臉8000發$6,000',                                                          p:6000,  pr:'2026/05/14－2026/06/30'},
+    {k:'童顏V臉$24000',  lb:'童顏V臉12000+6000發 $24,000 贈P4一盒+保濕/修復面膜擇一',                               p:24000, p4:1, pr:'2026/05/14－2026/06/30'},
+    {k:'童顏V臉$48000',  lb:'童顏V臉24000+18000發 $48,000 贈P4二盒+防曬霜30ml+保濕｜修復面膜各一盒',               p:48000, p4:2, pr:'2026/05/14－2026/06/30'},
+  ]},
+  {k:'s',ic:'☀️',lb:'夏日限定課程',acts:[
+    {k:'夏日限定$15500', lb:'體雕4堂＋肩4堂＋P4*1盒 $15,500',  p:15500, pr:'2026/06/23－2026/07/31'},
+    {k:'夏日限定$17400', lb:'體雕4堂＋胸4堂＋P4*1盒 $17,400',  p:17400, pr:'2026/06/23－2026/07/31'},
+  ]},
+  {k:'tg',ic:'📸',lb:'截圖送禮物',acts:[
+    {k:'截圖送禮物',lb:'截圖送禮物',pl:'門市',p:0,pr:'2026/07/08起',nc:'不限',
+     ds:'憑Threads預約並於體驗後購買課程或產品贈保濕面膜一片'},
+  ]},
+  {k:'sjys',ic:'💧',lb:'超肌因水拉提',acts:[
+    {k:'超肌因水拉提',lb:'童顏3000發+無針水光 $4,499',pl:'單方案',p:4499,pr:'2026/07/24－2026/08/31',nc:'不限',
+     ds:'童顏3000發＋無針水光 $4,499　限未體驗過童顏無針新客'},
+  ]},
+  {k:'fhjd',ic:'🎯',lb:'腹臀雙C線精雕',acts:[
+    {k:'腹臀雙C線精雕',lb:'體雕（腹/馬鞍）＋肌肉管理任選4堂 $7,999',pl:'單方案',p:7999,pr:'2026/07/24－2026/08/31',nc:'不限',
+     ds:'體雕（腹/馬鞍）、肌肉管理不限部位任選4堂 $7,999'},
+  ]},
+  {k:'fzmb',ic:'💎',lb:'法式珍珠光美背',acts:[
+    {k:'法式珍珠光美背',lb:'小香肩＋液態皮秒＋手臂 $2,499',pl:'單方案',p:2499,pr:'2026/08/07－2026/09/30',nc:'不限',
+     ds:'小香肩＋液態皮秒＋手臂 $2,499'},
+  ]},
+  {k:'zy_rw',ic:'🎊',lb:'週年慶（原渥）',acts:[
+    {k:'新客憑機票贈面膜',lb:'新客憑機票贈面膜',pl:'贈品',p:0,pr:'2026/09/01－2026/10/31',nc:'新客',unit:'人',
+     ds:'新客憑機票兌換贈品－面膜一片'},
+    {k:'舊客憑機票贈童顏1000發',lb:'舊客憑機票贈童顏1000發',pl:'贈品',p:0,pr:'2026/09/01－2026/10/31',nc:'舊客',unit:'人',
+     ds:'舊客憑機票兌換贈品－童顏1000發'},
+    {k:'綺肌養護全臉升級',lb:'綺肌養護·全臉升級',pl:'$19,999',p:19999,pr:'2026/09/01－2026/10/31',nc:'不限',unit:'人',
+     ds:'童顏V臉20000發贈無針水光(1+2)2堂 $19,999'},
+    {k:'美容九宮格',lb:'美容九宮格',pl:'單格$2,000｜三格$4,999｜六格$9,000',p:0,pr:'2026/09/01－2026/10/31',nc:'不限',unit:'人',
+     ds:'小香肩｜童顏2000發｜酸類美背｜杏仁酸臉｜體雕｜超皮秒臉｜美胸｜無針水光｜肌肉管理 · 單格$2,000｜任三格$4,999｜任六格$9,000，連線贈藍色雙層化妝包'},
+  ]},
+  {k:'cls',ic:'🎁',lb:'課程滿額贈',pr:'2026/09/01－2026/10/31',acts:[
+    {k:'課程滿額贈$15000',lb:'滿$15,000 贈沐浴露',p:0,pr:'2026/09/01－2026/10/31',nc:'不限',unit:'人',
+     ds:'課程消費滿$15,000贈慕夜森林沐浴露*1'},
+    {k:'課程滿額贈$35000',lb:'滿$35,000 贈課程',p:0,pr:'2026/09/01－2026/10/31',nc:'不限',unit:'人',
+     ds:'課程消費滿$35,000贈臉部超皮秒煥膚+童顏2000發（或無針水光*2堂）'},
+  ]},
+  {k:'rw11',ic:'🛒',lb:'雙11活動',pr:'2026/11/01－2026/11/30',acts:[
+    {k:'美胸A',lb:'美胸A $1,999',pl:'$1,999',p:1999,pr:'2026/11/01－2026/11/30',nc:'不限',
+     ds:'美胸緊緻豐潤課程 1堂＋極萃晢 珍波野膠囊 1盒（每人限購一組）'},
+    {k:'童顏B',lb:'童顏B $4,999',pl:'$4,999',p:4999,pr:'2026/11/01－2026/11/30',nc:'不限',
+     ds:'童顏V臉 5,000發＋極萃晢 P4 1盒（每人限購一組）'},
+    {k:'雙拼A',lb:'雙拼A $9,999',pl:'$9,999',p:9999,pr:'2026/11/01－2026/11/30',nc:'不限',
+     ds:'美胸緊緻豐潤課程 4堂＋極萃晢 珍波野膠囊 4盒（限量100份）'},
+    {k:'雙拼B',lb:'雙拼B $9,999',pl:'$9,999',p:9999,pr:'2026/11/01－2026/11/30',nc:'不限',
+     ds:'無針水光（1前導＋2濃縮）4堂＋極萃晢 P4 4盒'},
+    {k:'雙拼C',lb:'雙拼C $9,999',pl:'$9,999',p:9999,pr:'2026/11/01－2026/11/30',nc:'不限',
+     ds:'童顏V臉 10,000發＋極萃晢 P4 4盒'},
+    {k:'雙11大禮包',lb:'雙11大禮包 $11,111',pl:'$11,111',p:11111,pr:'2026/11/01－2026/11/30',nc:'舊客',
+     ds:'體雕不限部位2堂＋小香肩2堂＋極萃晢 P4或三代膠囊任選2盒＋極萃晢 二代膠原蛋白2盒（原渥舊客限定）'},
+  ]},
+  {k:'hrgll',ic:'🏠',lb:'黃仁勳回宮禮',pr:'2026/11/24',acts:[
+    {k:'回宮禮',lb:'黃仁勳回宮禮',pl:'贈品',p:0,pr:'2026/11/24',nc:'不限',unit:'人',
+     ds:'11/24預約完成不改期不取消，贈極萃皙P4一盒或液態超皮秒'},
+  ]},
+];
+
+// ─── 原綺 pre-aggregated data ────────────────────────────────────────────
+// g=總組數 n=新客 o=舊客 d=成交 e=衍伸
+const YQ_AGG={
+  // ── 年終×新年（2025/12－2026/02）────────────────────────────────────────
+  '年終感謝祭':          {'台北原綺':{g:29,n:6, o:23,d:1139971,e:26614 },'台中原綺':{g:14,n:2, o:12,d:636985, e:121997}},
+  '埋線方案（限劉醫師）':{'台北原綺':{g:12,n:7, o:5, d:245987, e:0     },'台中原綺':{g:10,n:8, o:2, d:219988, e:3999  }},
+  '肉毒吃到飽（限沈醫師）':{'台北原綺':{g:46,n:26,o:20,d:275954,e:230190},'台中原綺':{g:18,n:10,o:8, d:113983, e:310994}},
+  '過年活動刮刮卡':      {'台北原綺':{g:37,n:20,o:17,d:0,      e:0     },'台中原綺':{g:87,n:53,o:34,d:0,       e:0     }},
+  // ── 春季電波（2026/02－2026/03）─────────────────────────────────────────
+  '無雙電波首波':        {'台北原綺':{g:17,n:6, o:11,d:853000, e:120000},'台中原綺':{g:0, n:0, o:0, d:0,       e:0     }},
+  '無雙電波第二波':      {'台北原綺':{g:15,n:7, o:8, d:864002, e:4999  },'台中原綺':{g:0, n:0, o:0, d:0,       e:0     }},
+  // ── 母親節（2026/04－2026/05）───────────────────────────────────────────
+  '母親節新客滿額贈':    {'台北原綺':{g:15,n:12,o:3, d:0,      e:0     },'台中原綺':{g:30,n:18,o:12,d:0,       e:0     }},
+  '母親節基礎雙波組':    {'台北原綺':{g:0, n:0, o:0, d:0,      e:0     },'台中原綺':{g:2, n:2, o:0, d:23996,   e:156997}},
+  '母親節電波組':        {'台北原綺':{g:0, n:0, o:0, d:0,      e:0     },'台中原綺':{g:1, n:1, o:0, d:43998,   e:19999 }},
+  '母親節音波組':        {'台北原綺':{g:0, n:0, o:0, d:0,      e:0     },'台中原綺':{g:1, n:1, o:0, d:24000,   e:26998 }},
+  '母親節無雙電波':      {'台北原綺':{g:2, n:2, o:0, d:90000,  e:0     },'台中原綺':{g:0, n:0, o:0, d:0,       e:0     }},
+  '母親節無雙加購':      {'台北原綺':{g:0, n:0, o:0, d:0,      e:0     },'台中原綺':{g:0, n:0, o:0, d:0,       e:0     }},
+  '母親節拉提A':         {'台北原綺':{g:0, n:0, o:0, d:0,      e:0     },'台中原綺':{g:0, n:0, o:0, d:0,       e:0     }},
+  '母親節拉提B':         {'台北原綺':{g:1, n:1, o:0, d:69999,  e:6499  },'台中原綺':{g:0, n:0, o:0, d:0,       e:0     }},
+  '母親節加碼台中':      {'台北原綺':{g:0, n:0, o:0, d:0,      e:0     },'台中原綺':{g:4, n:2, o:2, d:75552,   e:33799 }},
+  '母親節加碼':          {'台北原綺':{g:0, n:0, o:0, d:0,      e:0     },'台中原綺':{g:0, n:0, o:0, d:0,       e:0     }},
+  // ── 孫淑媚套餐（2026/05－2026/06）──────────────────────────────────────────
+  '孫淑媚套餐':          {'台北原綺':{g:0, n:0, o:0, d:0,      e:0     },'台中原綺':{g:0, n:0, o:0, d:0,      e:0     }}, // 已移至 YQ_RAW（逐筆帶日期）
+  // ── 週年慶（2026/09－2026/10）──────────────────────────────────────────────
+  '肉毒除皺一區加購$999':    {'台北原綺':{g:0, n:0, o:0, d:0,      e:0     },'台中原綺':{g:0, n:0, o:0, d:0,      e:0     }},
+  '消費滿5萬喬雅登加購$12000':{'台北原綺':{g:0, n:0, o:0, d:0,      e:0     },'台中原綺':{g:0, n:0, o:0, d:0,      e:0     }},
+  '女神玻尿酸唇':            {'台北原綺':{g:0, n:0, o:0, d:0,      e:0     },'台中原綺':{g:0, n:0, o:0, d:0,      e:0     }},
+};
+// Date ranges for each 原綺 activity (for date-filter suppression)
+const YQ_DR={
+  '年終感謝祭':          {s:'2025-12-01',e:'2026-02-28'},
+  '埋線方案（限劉醫師）':{s:'2025-12-10',e:'2026-02-14'},
+  '肉毒吃到飽（限沈醫師）':{s:'2025-12-02',e:'2026-02-28'},
+  '過年活動刮刮卡':      {s:'2026-01-05',e:'2026-02-28'},
+  '無雙電波首波':        {s:'2026-02-02',e:'2026-02-28'},
+  '無雙電波第二波':      {s:'2026-03-02',e:'2026-03-31'},
+  '母親節新客滿額贈':    {s:'2026-04-15',e:'2026-05-20'},
+  '母親節基礎雙波組':    {s:'2026-04-15',e:'2026-05-20'},
+  '母親節電波組':        {s:'2026-04-15',e:'2026-05-20'},
+  '母親節音波組':        {s:'2026-04-15',e:'2026-05-20'},
+  '母親節無雙電波':      {s:'2026-04-15',e:'2026-05-20'},
+  '母親節無雙加購':      {s:'2026-04-15',e:'2026-05-20'},
+  '母親節拉提A':         {s:'2026-04-15',e:'2026-05-20'},
+  '母親節拉提B':         {s:'2026-04-15',e:'2026-05-20'},
+  '母親節加碼台中':      {s:'2026-04-23',e:'2026-05-05'},
+  '母親節加碼':          {s:'2026-04-23',e:'2026-05-20'},
+  '孫淑媚套餐':          {s:'2026-05-28',e:'2026-06-30'},
+  '台中限定1+1':         {s:'2026-06-18',e:'2026-07-18'},
+  '肉毒除皺一區加購$999':    {s:'2026-09-01',e:'2026-10-31'},
+  '消費滿5萬喬雅登加購$12000':{s:'2026-09-01',e:'2026-10-31'},
+  '女神玻尿酸唇':            {s:'2026-10-01',e:'2026-10-31'},
+};
+
+// ─── YQ_RAW: 原綺個別筆記錄（支援日期過濾，每天截圖更新用）────────────────
+const YQ_RAW=window.__CAMP.YQ_RAW;
+
+// ─── 原綺 activity groups ────────────────────────────────────────────────
+const GS_YQ=[
+  {k:'ny',ic:'🧧',lb:'年終×新年活動',pr:'2025/12/01－2026/02/28',acts:[
+    {k:'年終感謝祭',lb:'年終感謝祭 多方案',pl:'多方案',p:0,pr:'2025/12/01－2026/02/28',nc:'舊客',
+     ds:'洢蓮絲2cc $39,999／喬亞登3CC $39,999／電波500發 $39,999／音波800發 $39,999／電波+音波各300發 $39,999'},
+    {k:'過年活動刮刮卡',lb:'過年刮刮卡（免費活動）',pl:'免費',p:0,pr:'2026/01/05－2026/02/28',nc:'不限',
+     ds:'單次滿$30,000贈3,000發童顏V臉 或 水光針一堂＋VIP卡尊榮禮盒（刮刮卡活動）'},
+  ]},
+  {k:'el',ic:'🧵',lb:'埋線方案（限劉醫師）',pr:'2025/12/10－2026/02/14',acts:[
+    {k:'埋線方案（限劉醫師）',lb:'埋線方案（限劉醫師）',pl:'$19,999',p:19999,pr:'2025/12/10－2026/02/14',nc:'不限',
+     ds:'臉部埋線$19,999/6條；買2組埋線贈肉毒拉提一次（上限50U）'},
+  ]},
+  {k:'bx',ic:'💉',lb:'肉毒吃到飽（限沈醫師）',pr:'2025/12/02－2026/02/28',acts:[
+    {k:'肉毒吃到飽（限沈醫師）',lb:'肉毒吃到飽（限沈醫師）',pl:'多方案',p:0,pr:'2025/12/02－2026/02/28',nc:'不限',
+     ds:'肉毒小臉打到飽$5,999（60U）｜肉毒4區除皺打到飽$5,999'},
+  ]},
+  {k:'sp',ic:'⚡',lb:'春季電波活動',pr:'2026/02/02－2026/03/31',acts:[
+    {k:'無雙電波首波',lb:'無雙電波首波',pl:'多方案',p:0,pr:'2026/02/02－2026/02/28',nc:'不限',
+     ds:'臉部、眼周$100/發（不限發數）｜300發贈肉毒拉提/除皺二區｜600發贈音波100發｜1000發贈肉毒+音波200發'},
+    {k:'無雙電波第二波',lb:'無雙電波第二波',pl:'多方案',p:0,pr:'2026/03/02－2026/03/31',nc:'不限',
+     ds:'臉部、眼周$100/發｜300發贈音波100發｜600發贈音波300發＋PRP一管｜1000發贈肉毒拉提+音波500發'},
+  ]},
+  {k:'mn',ic:'🌸',lb:'母親節活動',pr:'2026/04/15－2026/05/20',acts:[
+    {k:'母親節新客滿額贈',lb:'新客滿額贈',pl:'滿額贈',p:0,pr:'2026/04/15－2026/05/20',nc:'不限',unit:'人',
+     ds:'單次滿$30,000 贈3000發童顏V臉或水光針一堂＋VIP卡尊榮禮盒'},
+    {k:'母親節基礎雙波組',lb:'基礎雙波組 $11,998',         p:11998, pr:'2026/04/15－2026/05/20',nc:'新客',ds:'海芙音波4,999＋超玩美電波6,999（共200發）'},
+    {k:'母親節電波組',    lb:'電波升級組 $43,998',         p:43998, pr:'2026/04/15－2026/05/20',nc:'新客',ds:'基礎雙波組＋400發超玩美電波32,000（共600發）'},
+    {k:'母親節音波組',    lb:'音波升級組 $24,000',         p:24000, pr:'2026/04/15－2026/05/20',nc:'新客',ds:'基礎雙波組＋400發音波24,000（共600發）'},
+    {k:'母親節無雙電波',  lb:'無雙電波組',pl:'多方案',p:0,pr:'2026/04/15－2026/05/20',nc:'不限',ds:'100發$10,000｜300發$30,000（贈3000發童顏或水光針）｜600發$60,000（除皺2區）｜1000發$100,000'},
+    {k:'母親節無雙加購',  lb:'無雙加購（台中限定）',pl:'台中限定',p:0,pr:'2026/04/15－2026/05/20',nc:'不限',ds:'購超玩美電波者可加購無雙電波：300發$28,500｜100發$9,500'},
+    {k:'母親節拉提A',     lb:'拉提A $46,998',              p:46998, pr:'2026/04/15－2026/05/20',nc:'不限',ds:'埋線6條＋外三點1組＋除皺2區'},
+    {k:'母親節拉提B',     lb:'拉提B $69,999',              p:69999, pr:'2026/04/15－2026/05/20',nc:'不限',ds:'無雙臉部300發＋音波300發＋沛蓮絲M劑型1支'},
+  ]},
+  {k:'a',ic:'⭐',lb:'母親節-加碼',pr:'2026/04/23－2026/05/20',acts:[
+    {k:'母親節加碼台中',  lb:'加碼-熊貓針＋瑞斯朗 $18,888（台中）',p:18888,pr:'2026/04/23－2026/05/05',nc:'新客',ds:'熊貓針1cc＋瑞斯朗玻尿酸1cc'},
+    {k:'母親節加碼',      lb:'加碼-外三點升級喬雅登 $48,000',      p:48000,pr:'2026/04/23－2026/05/20',nc:'不限',ds:'外三點拉提升級喬雅登$48,000 贈肉毒拉提40U'},
+  ]},
+  {k:'sm',ic:'💎',lb:'孫淑媚套餐',pr:'2026/05/28－2026/06/30',acts:[
+    {k:'孫淑媚套餐',lb:'孫淑媚套餐',pl:'多方案',p:0,pr:'2026/05/28－2026/06/30',nc:'不限',
+     ds:'肉毒小臉40U ／ 海芙音波200發 ／ 超玩美電波100發（限購一組，不參與任何折扣）'},
+  ]},
+  {k:'tc11',ic:'✌️',lb:'台中限定1+1',pr:'2026/06/18－2026/07/18',acts:[
+    {k:'台中限定1+1',lb:'仙女玻尿酸1cc＋熊貓針1cc $18,799',p:18799,pr:'2026/06/18－2026/07/18',nc:'新客',
+     ds:'仙女玻尿酸1cc＋熊貓針1cc $18,799（台中限定，新客限定，不能加購體驗價）'},
+  ]},
+  {k:'ws',ic:'⚡',lb:'無雙電波限時',pr:'2026/07/17起',acts:[
+    {k:'無雙電波限時',lb:'無雙電波限時',pl:'多方案',p:0,pr:'2026/07/17起',nc:'不限',
+     ds:'200發$18,888｜後續每100發$9,000｜600發$54,888（肉毒40u/除皺三區/皮秒蜂巢三選一）｜1000發$90,888 升級Alpha探頭（音波200發/肉毒一瓶二選一）｜★Alpha探頭加購$100/發'},
+  ]},
+  {k:'wnhx',ic:'👩‍⚕️',lb:'女醫師暖心企劃',pr:'2026/08/01－2026/08/31',acts:[
+    {k:'女醫師暖心企劃',lb:'女醫師暖心企劃',pl:'單方案',p:19999,pr:'2026/08/01－2026/08/31',nc:'不限',
+     ds:'女醫師暖心企劃 $19,999'},
+  ]},
+  {k:'zy',ic:'🎉',lb:'週年慶',pr:'2026/08/31－2026/10/31',acts:[
+    {k:'電音波專區',lb:'電音波專區',pl:'$19,999',p:19999,pr:'2026/08/31－2026/10/31',nc:'不限',
+     ds:'音波200發+超玩美電波100發 $19,999（限購一次，不參與任何折扣）'},
+    {k:'週年慶A+B',lb:'A+B $15,000',pl:'$15,000',p:15000,pr:'2026/08/31－2026/10/31',nc:'不限',
+     ds:'A區：肉毒除皺三區(6,000)／肉毒小臉(6,000)／頂級水光針1堂(7,499)／臉部埋線2條(10,000)｜B區：再生針0.5cc(8,999)／仙女玻尿酸1cc(12,000)／熊貓針1cc(13,000)／皮秒蜂巢3堂(15,000)／臉部埋線2條(10,000)（限購一次，不參與任何折扣）'},
+    {k:'人中拉提x立體唇',lb:'人中拉提x立體唇',pl:'$29,999',p:29999,pr:'2026/08/31－2026/10/31',nc:'不限',
+     ds:'超玩美300發+仙女1cc $29,999（限購一次，不參與任何折扣）'},
+    {k:'升級版外三點拉提',lb:'升級版外三點拉提',pl:'$48,000',p:48000,pr:'2026/08/31－2026/10/31',nc:'不限',
+     ds:'喬雅登 $48,000（限購一次，不參與任何折扣）'},
+    {k:'6C眉弓亮眼',lb:'6C眉弓亮眼',pl:'$29,999',p:29999,pr:'2026/08/31－2026/10/31',nc:'不限',
+     ds:'再生針1cc+熊貓針1cc $29,999（限購一次，不參與任何折扣）'},
+    {k:'點線面拉提',lb:'點線面拉提',pl:'$33,999',p:33999,pr:'2026/08/31－2026/10/31',nc:'不限',
+     ds:'埋線4條+瑞斯朗1cc+音波300發 $33,999（限購一次，不參與任何折扣）'},
+    {k:'肉毒除皺一區加購$999',lb:'肉毒除皺一區加購',pl:'$999',p:999,pr:'2026/09/01－2026/10/31',nc:'不限',
+     ds:'肉毒除皺一區加購 $999（限購一組，不參與任何折扣）'},
+    {k:'消費滿5萬喬雅登加購$12000',lb:'消費滿5萬喬雅登加購',pl:'$12,000',p:12000,pr:'2026/09/01－2026/10/31',nc:'不限',
+     ds:'消費滿$50,000 喬雅登加購 $12,000（限購一組）'},
+    {k:'週年慶產品滿額贈$4000',lb:'滿$4,000 贈沐浴露',p:0,pr:'2026/09/01－2026/10/31',nc:'不限',unit:'人',
+     ds:'產品消費滿$4,000贈慕夜森林沐浴露*1'},
+    {k:'週年慶產品滿額贈$5000',lb:'滿$5,000 贈肌肉管理',p:0,pr:'2026/09/01－2026/10/31',nc:'不限',unit:'人',
+     ds:'產品消費滿$5,000贈肌肉管理一堂'},
+  ]},
+  {k:'lgw',ic:'💋',lb:'女神玻尿酸唇',pr:'2026/10/01－2026/10/31',acts:[
+    {k:'女神玻尿酸唇',lb:'女神玻尿酸唇',pl:'$16,800',p:16800,pr:'2026/10/01－2026/10/31',nc:'舊客',
+     ds:'微整雕塑女神動態玻尿酸HA(0.1cc) $16,800（限購一次，舊客限定）'},
+  ]},
+  {k:'yq11',ic:'💫',lb:'雙11活動',pr:'2026/11/01－2026/11/30',acts:[
+    {k:'皮秒A',lb:'皮秒A $3,999',pl:'$3,999',p:3999,pr:'2026/11/01－2026/11/30',nc:'不限',
+     ds:'蜂巢皮秒＋極萃晢 P4 1盒（每人限購一組）'},
+    {k:'皮秒B',lb:'皮秒B $4,999',pl:'$4,999',p:4999,pr:'2026/11/01－2026/11/30',nc:'不限',
+     ds:'蜂巢皮秒＋無針水光＋極萃晢 P4 1盒（每人限購一組）'},
+    {k:'皮秒療程套組',lb:'皮秒療程套組 $15,000',pl:'$15,000',p:15000,pr:'2026/11/01－2026/11/30',nc:'不限',
+     ds:'蜂巢皮秒／水光針／無針水光 任選五堂＋極萃晢 P4 4盒'},
+  ]},
+];
+
+// ─── 線上通路活動資料 (行銷活動組數統計, gid=391290906) ─────────────────────
+// 資料來源：https://docs.google.com/spreadsheets/d/1_Yo9nLhdpCbQlmcEN-uorLJnLL9vV_foOIQaI9lROkg/edit?gid=391290906
+const OL_DATA=[
+  {k:'ol618',ic:'🛒',lb:'618活動',pr:'2026/06/12 – 06/20',
+   items:[
+     {lb:'HAN 防曬霜／玫瑰面膜／胜肽面膜 任選2件 $1,680',units:2},
+   ]
+  },
+  {k:'olsummer',ic:'☀️',lb:'七月夏日優惠',pr:'2026/07/01 – 07/31',
+   items:[
+     {lb:'極萃＋HAN 全館滿3000免運',units:0},
+     {lb:'防曬霜30ml 2條折100',units:0},
+     {lb:'亮白波波專區（P4／珍波野60粒款）任兩件折100',units:0},
+   ]
+  },
+  {k:'pb',ic:'🎁',lb:'產品加碼',pr:'2026/07/08－2026/08/31',
+   items:[
+     {lb:'全產品滿$3,999 贈慕夜森林沐浴露（可累贈）',units:0},
+   ]
+  },
+  {k:'fm',ic:'🧴',lb:'夏日面膜季',pr:'2026/07/22－2026/08/31',
+   items:[
+     {lb:'面膜任選買三贈一',units:0},
+   ]
+  },
+  {k:'s11',ic:'🛒',lb:'雙11活動',pr:'2026/11/01－2026/11/30',
+   items:[
+     {lb:'極萃晢｜珍波野膠囊 買一送一',units:0},
+     {lb:'極萃晢｜其他品項 買二送一（贈送同品項）',units:0},
+     {lb:'極HAN｜全品項 89折（11% OFF）',units:0},
+   ]
+  },
+];
+
+// ─── PROD_RAW: 產品門市銷售個別筆記錄 ─────────────────────────────────────
+const PROD_RAW=window.__CAMP.PROD_RAW;
+
+// ─── 產品 historical group spec ──────────────────────────────────────────────
+const GS_HIST_PROD=[
+  {k:'gs_prod',ic:'🌹',lb:'3月女神節-產品',pr:'2026/03/01－2026/03/31',acts:[
+    {k:'極萃皙任選6盒$6666',   lb:'極萃皙任選6盒 $6,666',             p:6666, pr:'2026/03/01－2026/03/31',nc:'不限'},
+    {k:'產品加購（面膜/精華）', lb:'產品加購-面膜$800',pl:'加購',p:800, pr:'2026/03/01－2026/03/31',nc:'不限'},
+    {k:'產品加購（保養組）',   lb:'產品加購-纖萃加購$990',pl:'加購',p:990,pr:'2026/03/01－2026/03/31',nc:'不限'},
+  ]},
+  {k:'mn_prod',ic:'🌸',lb:'母親節產品活動',pr:'2026/04/15－2026/05/20',acts:[
+    {k:'母親節極萃皙5盒$4999',   lb:'極萃皙P4 5盒 $4,999',         p:4999, pr:'2026/04/15－2026/05/20',nc:'不限'},
+    {k:'母親節極萃皙10贈2$9999', lb:'極萃皙P4 10贈2 $9,999',        p:9999, pr:'2026/04/15－2026/05/20',nc:'不限'},
+    {k:'母親節㮀HAN任選5樣$3999',lb:'㮀HAN任選5樣 $3,999',          p:3999, pr:'2026/04/15－2026/05/20',nc:'不限'},
+    {k:'母親節㮀HAN玻色因$3999', lb:'㮀HAN玻色因精華12入 $3,999',   p:3999, pr:'2026/04/15－2026/05/20',nc:'不限'},
+  ]},
+];
+
+// ─── 產品 live group spec (PROD_RAW) ─────────────────────────────────────────
+const GS_PROD=[
+  {k:'px',ic:'✦',lb:'母親節加碼-極萃皙',pr:'2026/05/14－2026/06/30',acts:[
+    {k:'極萃皙$3999', lb:'極萃皙任選4樣$3,999 贈帆布袋+沐浴露', p:3999, pr:'2026/05/14－2026/06/30'},
+  ]},
+  {k:'pb',ic:'🎁',lb:'產品加碼',pr:'2026/07/08－2026/08/31',acts:[
+    {k:'產品加碼', lb:'全產品滿$3,999 贈慕夜森林沐浴露（可累贈）', p:3999, pr:'2026/07/08－2026/08/31'},
+  ]},
+  {k:'fm',ic:'🧴',lb:'夏日面膜季',pr:'2026/07/22－2026/08/31',acts:[
+    {k:'夏日面膜季', lb:'面膜任選買三贈一', p:0, pr:'2026/07/22起'},
+  ]},
+  {k:'zy_pd',ic:'🎊',lb:'週年慶（門市產品）',pr:'2026/09/01－2026/10/31',acts:[
+    {k:'週年慶-P4組合1999', lb:'P4+三代膠囊+膠原蛋白 $1,999', p:1999, pr:'2026/09/01－2026/10/31'},
+    {k:'週年慶-P4三盒2099', lb:'P4三盒贈化妝包 $2,099',        p:2099, pr:'2026/09/01－2026/10/31'},
+    {k:'週年慶-P4六盒3999', lb:'P4六盒 $3,999',                 p:3999, pr:'2026/09/01－2026/10/31'},
+    {k:'週年慶-課程加購699', lb:'極萃皙加購 $699/件',             p:699,  pr:'2026/09/01－2026/10/31'},
+    {k:'週年慶-課程加購599', lb:'HAN加購（玻色因除外）$599/件',   p:599,  pr:'2026/09/01－2026/10/31'},
+  ]},
+  {k:'pd_cls',ic:'🎁',lb:'週年慶產品滿額贈',pr:'2026/09/01－2026/10/31',acts:[
+    {k:'週年慶產品滿額贈$4000',lb:'滿$4,000 贈沐浴露',p:0,pr:'2026/09/01－2026/10/31',nc:'不限',unit:'人',
+     ds:'產品消費滿$4,000贈慕夜森林沐浴露*1'},
+    {k:'週年慶產品滿額贈$5000',lb:'滿$5,000 贈肌肉管理',p:0,pr:'2026/09/01－2026/10/31',nc:'不限',unit:'人',
+     ds:'產品消費滿$5,000贈肌肉管理一堂'},
+  ]},
+  {k:'s11_pd',ic:'🛒',lb:'雙11活動（門市產品）',pr:'2026/11/01－2026/11/30',acts:[
+    {k:'雙11-門市產品買二送一',lb:'極萃晢、極HAN 全品項 同品項買二送一',p:0,pr:'2026/11/01－2026/11/30',nc:'不限',unit:'人',
+     ds:'極萃晢、極HAN 全品項 同品項買二送一'},
+  ]},
+];
+
+// ─── State ───────────────────────────────────────────────────────────────
+let SS='全集團', SM='全部', SD='', ED='', ACTF='', CUR_MO='';
+const fm=n=>'$'+Math.round(n).toLocaleString('zh-TW');
+const pc=(n,t)=>t>0?Math.round(n/t*100):0;
+const _MEDAL_BG=['#f0b429','#9ea8b3','#b87333'];
+const mkMedal=n=>n<=3
+  ?'<span style="display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:'+_MEDAL_BG[n-1]+';color:#fff;font-size:10px;font-weight:800;margin-right:5px;flex-shrink:0">'+n+'</span>'
+  :'<span style="display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;font-size:11px;font-weight:600;color:#9ca3af;margin-right:5px;flex-shrink:0">'+n+'</span>';
+// Assign competition ranks (1,1,3 style) — primary: 組數 desc, secondary: 成交+衍伸 desc
+function mkRankMap(arr){
+  // arr: [{s, tg, t2}, ...] already filtered (tg>0)
+  // sort: primary tg desc, tiebreak t2 desc
+  const sorted=[...arr].sort((a,b)=>b.tg!==a.tg?b.tg-a.tg:b.t2-a.t2);
+  const map={};
+  let rank=1;
+  sorted.forEach((item,i)=>{
+    if(i>0){
+      const prev=sorted[i-1];
+      if(item.tg!==prev.tg) rank=i+1; // same 組數 = same rank regardless of revenue
+    }
+    map[item.s]=rank;
+  });
+  return map;
+}
+
+
+// Filter 原渥 RAW data
+// SS can be: '全集團' | '原渥全門市' | '原綺全門市' | individual store name
+const fl=d=>d.filter(r=>
+  (SS==='全集團'||SS==='原渥全門市'||SS==='產品門市'||(SS==='原綺全門市'&&YQS.includes(r.store))||r.store===SS)&&
+  (SM==='全部'||r.month===SM)&&
+  (!SD||r.date>=SD)&&
+  (!ED||r.date<=ED)
+);
+
+// ─── Aggregate 原渥 ───────────────────────────────────────────────────────
+function ca(data,key,byPerson){
+  const rows=data.filter(r=>r.activity===key);
+  const allStores=[...ST,...YQS];
+  const bs={};allStores.forEach(s=>bs[s]={g:0,n:0,o:0,d:0,e:0});
+  if(byPerson){
+    const seen={};
+    rows.forEach(r=>{
+      const b=bs[r.store];if(!b)return;
+      b.d+=r.act_price;b.e+=Math.max(0,r.ext_revenue);
+      const sk=r.store+'||'+r.client_name;
+      if(!seen[sk]){seen[sk]=true;b.g++;r.client_type==='新客'?b.n++:b.o++;}
+    });
+  } else {
+    rows.forEach(r=>{const b=bs[r.store];if(!b)return;b.g++;r.client_type==='新客'?b.n++:b.o++;b.d+=r.act_price;b.e+=Math.max(0,r.ext_revenue);});
+  }
+  const t={g:0,n:0,o:0,d:0,e:0};
+  const _isYQ=YQS.includes(SS)||SS==='原綺全門市';
+  const visStores=_isYQ?YQS:(SS==='全集團'?allStores:ST);
+  visStores.forEach(s=>Object.keys(t).forEach(k=>t[k]+=(bs[s]||{})[k]||0));
+  return{bs,t};
+}
+
+// ─── Aggregate 原綺 (YQ_RAW優先日期過濾，其餘用YQ_AGG) ──────────────────
+function ca2(key){
+  const yqRows=YQ_RAW.filter(r=>r.activity===key);
+  if(yqRows.length>0){
+    // 每筆帶 date，支援日期過濾
+    const filtered=yqRows.filter(r=>
+      (SS==='全集團'||SS==='原綺全門市'||r.store===SS)&&
+      (SM==='全部'||r.month===SM)&&
+      (!SD||r.date>=SD)&&
+      (!ED||r.date<=ED)
+    );
+    const bs={};YQS.forEach(s=>bs[s]={g:0,n:0,o:0,d:0,e:0});
+    filtered.forEach(r=>{if(bs[r.store]){const b=bs[r.store];b.g++;r.client_type==='新客'?b.n++:b.o++;b.d+=r.act_price;b.e+=Math.max(0,r.ext_revenue);}});
+    const stores=(SS==='全集團'||SS==='原綺全門市')?YQS:(YQS.includes(SS)?[SS]:[]);
+    const t={g:0,n:0,o:0,d:0,e:0};
+    stores.forEach(s=>Object.keys(t).forEach(k=>t[k]+=bs[s][k]));
+    return{bs,t,stores};
+  }
+  // 無個別筆記錄：沿用 YQ_AGG（整體累計，日期只做顯示/隱藏）
+  const dr=YQ_DR[key]||{s:'2026-04-15',e:'2026-05-20'};
+  const outOfRange=SD&&ED&&(ED<dr.s||SD>dr.e);
+  const base=outOfRange?{}:(YQ_AGG[key]||{});
+  const bs={};
+  YQS.forEach(s=>bs[s]=Object.assign({g:0,n:0,o:0,d:0,e:0},base[s]||{}));
+  const stores=(SS==='全集團'||SS==='原綺全門市')?YQS:(YQS.includes(SS)?[SS]:[]);
+  const t={g:0,n:0,o:0,d:0,e:0};
+  stores.forEach(s=>Object.keys(t).forEach(k=>t[k]+=bs[s][k]));
+  return{bs,t,stores};
+}
+
+// ─── 原渥 historical pre-aggregated data ─────────────────────────────────
+// Activities not tracked in RAW JSON (before 2026-05 period)
+const RW_HIST={
+  '過年活動刮刮卡':{
+    '站前':{g:108,n:32,o:76,d:0,e:0},'大安':{g:94,n:23,o:71,d:0,e:0},
+    '忠孝':{g:131,n:16,o:115,d:0,e:0},'東門':{g:73,n:23,o:50,d:0,e:0},
+    '台中':{g:90,n:52,o:38,d:0,e:0},'板橋':{g:0,n:0,o:0,d:0,e:0},
+  },
+  '過年活動大禮包':{
+    '站前':{g:2,n:0,o:2,d:33776,e:0},'大安':{g:0,n:0,o:0,d:0,e:0},
+    '忠孝':{g:0,n:0,o:0,d:0,e:0},'東門':{g:6,n:1,o:5,d:101328,e:0},
+    '台中':{g:3,n:2,o:1,d:50664,e:0},'板橋':{g:0,n:0,o:0,d:0,e:0},
+  },
+  '微分子爆水奇蹟1999':{
+    '站前':{g:4,n:2,o:2,d:7496,e:1600},'大安':{g:1,n:1,o:0,d:1999,e:2000},
+    '忠孝':{g:2,n:0,o:2,d:3998,e:27999},'東門':{g:10,n:4,o:6,d:19991,e:71477},
+    '台中':{g:4,n:1,o:3,d:7996,e:6599},'板橋':{g:0,n:0,o:0,d:0,e:0},
+  },
+  '童顏V臉限時加碼':{
+    '站前':{g:131,n:61,o:70,d:815864,e:33858},'大安':{g:83,n:40,o:43,d:497917,e:122037},
+    '忠孝':{g:122,n:30,o:92,d:731878,e:60547},'東門':{g:87,n:41,o:46,d:514713,e:35835},
+    '台中':{g:144,n:107,o:37,d:867856,e:66784},'板橋':{g:0,n:0,o:0,d:0,e:0},
+  },
+  '3月女神節':{
+    '站前':{g:27,n:8,o:19,d:107974,e:1280},'大安':{g:10,n:10,o:0,d:39990,e:79000},
+    '忠孝':{g:12,n:4,o:8,d:47988,e:0},'東門':{g:4,n:0,o:4,d:15996,e:0},
+    '台中':{g:15,n:9,o:6,d:59985,e:67500},'板橋':{g:18,n:13,o:5,d:71982,e:104578},
+  },
+  '產品加購（面膜/精華）':{
+    '站前':{g:2,n:1,o:1,d:1600,e:0},'大安':{g:1,n:0,o:1,d:880,e:0},
+    '忠孝':{g:9,n:0,o:9,d:7200,e:0},'東門':{g:2,n:1,o:1,d:1600,e:0},
+    '台中':{g:12,n:2,o:10,d:9600,e:0},'板橋':{g:1,n:0,o:1,d:800,e:0},
+  },
+  '產品加購（保養組）':{
+    '站前':{g:0,n:0,o:0,d:0,e:0},'大安':{g:11,n:0,o:11,d:10908,e:0},
+    '忠孝':{g:2,n:0,o:2,d:1980,e:0},'東門':{g:0,n:0,o:0,d:0,e:0},
+    '台中':{g:0,n:0,o:0,d:0,e:0},'板橋':{g:1,n:1,o:0,d:990,e:0},
+  },
+  '極萃皙任選6盒$6666':{
+    '站前':{g:0,n:0,o:0,d:0,e:0},'大安':{g:2,n:0,o:2,d:13332,e:1064},
+    '忠孝':{g:2,n:0,o:2,d:13332,e:0},'東門':{g:2,n:0,o:2,d:13332,e:0},
+    '台中':{g:5,n:0,o:5,d:33330,e:0},'板橋':{g:0,n:0,o:0,d:0,e:0},
+  },
+  '母親節滿額贈':{
+    '站前':{g:21,n:12,o:9,d:0,e:0},'大安':{g:33,n:19,o:14,d:0,e:0},
+    '忠孝':{g:10,n:3,o:7,d:0,e:0},'東門':{g:13,n:10,o:3,d:0,e:0},
+    '台中':{g:24,n:18,o:6,d:0,e:0},'板橋':{g:12,n:6,o:6,d:0,e:0},
+  },
+  '母親節童顏V臉$21999':{
+    '站前':{g:0,n:0,o:0,d:0,e:0},'大安':{g:0,n:0,o:0,d:0,e:0},
+    '忠孝':{g:0,n:0,o:0,d:0,e:0},'東門':{g:2,n:0,o:2,d:42899,e:24799},
+    '台中':{g:0,n:0,o:0,d:0,e:0},'板橋':{g:1,n:1,o:0,d:21999,e:12000},
+  },
+  '母親節無針水光$14999':{
+    '站前':{g:3,n:1,o:2,d:44997,e:75498},'大安':{g:1,n:0,o:1,d:14999,e:30000},
+    '忠孝':{g:0,n:0,o:0,d:0,e:0},'東門':{g:2,n:0,o:2,d:29998,e:21999},
+    '台中':{g:0,n:0,o:0,d:0,e:0},'板橋':{g:3,n:0,o:3,d:49997,e:12755},
+  },
+  '母親節美胸$19999':{
+    '站前':{g:1,n:0,o:1,d:19999,e:0},'大安':{g:0,n:0,o:0,d:0,e:0},
+    '忠孝':{g:0,n:0,o:0,d:0,e:0},'東門':{g:0,n:0,o:0,d:0,e:0},
+    '台中':{g:0,n:0,o:0,d:0,e:0},'板橋':{g:6,n:3,o:3,d:119994,e:52495},
+  },
+  '母親節肌肉管理$8888':{
+    '站前':{g:6,n:0,o:6,d:37328,e:111},'大安':{g:1,n:0,o:1,d:8888,e:0},
+    '忠孝':{g:0,n:0,o:0,d:0,e:0},'東門':{g:2,n:2,o:0,d:17776,e:33398},
+    '台中':{g:0,n:0,o:0,d:0,e:0},'板橋':{g:2,n:2,o:0,d:17776,e:53278},
+  },
+  '母親節極萃皙5盒$4999':{
+    '站前':{g:0,n:0,o:0,d:0,e:0},'大安':{g:0,n:0,o:0,d:0,e:0},
+    '忠孝':{g:0,n:0,o:0,d:0,e:0},'東門':{g:0,n:0,o:0,d:0,e:0},
+    '台中':{g:2,n:0,o:2,d:5999,e:0},'板橋':{g:0,n:0,o:0,d:0,e:0},
+  },
+  '母親節極萃皙10贈2$9999':{
+    '站前':{g:0,n:0,o:0,d:0,e:0},'大安':{g:0,n:0,o:0,d:0,e:0},
+    '忠孝':{g:0,n:0,o:0,d:0,e:0},'東門':{g:0,n:0,o:0,d:0,e:0},
+    '台中':{g:1,n:0,o:1,d:9999,e:35000},'板橋':{g:1,n:0,o:1,d:9999,e:0},
+  },
+  '母親節㮀HAN任選5樣$3999':{
+    '站前':{g:0,n:0,o:0,d:0,e:0},'大安':{g:0,n:0,o:0,d:0,e:0},
+    '忠孝':{g:3,n:1,o:2,d:11997,e:17999},'東門':{g:1,n:0,o:1,d:3999,e:2304},
+    '台中':{g:9,n:0,o:9,d:35991,e:20039},'板橋':{g:3,n:0,o:3,d:11997,e:1998},
+  },
+  '母親節㮀HAN玻色因$3999':{
+    '站前':{g:1,n:1,o:0,d:3999,e:0},'大安':{g:0,n:0,o:0,d:0,e:0},
+    '忠孝':{g:2,n:1,o:1,d:7998,e:1360},'東門':{g:2,n:0,o:2,d:7998,e:0},
+    '台中':{g:10,n:0,o:10,d:38302,e:12337},'板橋':{g:1,n:0,o:1,d:3999,e:0},
+  },
+};
+const RW_HIST_DR={
+  '過年活動刮刮卡':           {s:'2026-01-05',e:'2026-02-28'},
+  '過年活動大禮包':           {s:'2026-01-05',e:'2026-02-28'},
+  '微分子爆水奇蹟1999':       {s:'2026-01-08',e:'2026-02-14'},
+  '童顏V臉限時加碼':          {s:'2026-01-14',e:'2026-02-14'},
+  '3月女神節':                {s:'2026-03-01',e:'2026-03-31'},
+  '極萃皙任選6盒$6666':       {s:'2026-03-01',e:'2026-03-31'},
+  '產品加購（面膜/精華）':    {s:'2026-03-01',e:'2026-03-31'},
+  '產品加購（保養組）':       {s:'2026-03-01',e:'2026-03-31'},
+  '母親節滿額贈':             {s:'2026-04-15',e:'2026-05-20'},
+  '母親節童顏V臉$21999':      {s:'2026-04-15',e:'2026-05-20'},
+  '母親節無針水光$14999':     {s:'2026-04-15',e:'2026-05-20'},
+  '母親節美胸$19999':         {s:'2026-04-15',e:'2026-05-20'},
+  '母親節肌肉管理$8888':      {s:'2026-04-15',e:'2026-05-20'},
+  '母親節極萃皙5盒$4999':     {s:'2026-04-15',e:'2026-05-20'},
+  '母親節極萃皙10贈2$9999':   {s:'2026-04-15',e:'2026-05-20'},
+  '母親節㮀HAN任選5樣$3999':  {s:'2026-04-15',e:'2026-05-20'},
+  '母親節㮀HAN玻色因$3999':   {s:'2026-04-15',e:'2026-05-20'},
+};
+const RW_ST=['站前','大安','忠孝','東門','台中','板橋'];
+
+// Aggregate 原渥 historical pre-aggregated data
+function ca_hist(key){
+  const dr=RW_HIST_DR[key]||{};
+  const outOfRange=dr.s&&SD&&ED&&(ED<dr.s||SD>dr.e);
+  const base=outOfRange?{}:(RW_HIST[key]||{});
+  // Build bs with full store names (SS uses '站前店'; RW_HIST uses '站前')
+  const bs={};
+  RW_ST.forEach(s=>{bs[s+'店']=Object.assign({g:0,n:0,o:0,d:0,e:0},base[s]||{});});
+  const storesFull=(SS==='全集團'||SS==='原渥全門市'||SS==='產品門市')?RW_ST.map(s=>s+'店'):(ST.includes(SS)?[SS]:[]);
+  const t={g:0,n:0,o:0,d:0,e:0};
+  storesFull.forEach(s=>Object.keys(t).forEach(k=>t[k]+=bs[s][k]||0));
+  return{bs,t,stores:storesFull};
+}
+
+// Render 原渥 historical activity card (reuses same layout as rYQ)
+function rHIST(act,gk){
+  const{bs,t,stores}=ca_hist(act.k);
+  const np=pc(t.n,t.g),op=pc(t.o,t.g);
+  const id='rh'+act.k.replace(/[^a-zA-Z0-9]/g,'_');
+  const periodHtml='';
+  const descHtml=act.ds?'<div class="aname-desc">📦 '+act.ds+'</div>':'';
+  const ncHtml=act.nc?'<div class="anc">👥 <span style="color:#94a3b8;font-size:10px">新舊客</span> <span style="color:#374151;font-weight:600">'+act.nc+'</span></div>':'';
+  const unit=act.unit||'組';
+  const _prM=act.pr?act.pr.match(/(\d{4})\/(\d{2})\/(\d{2}).*?(\d{4})\/(\d{2})\/(\d{2})/):null;
+  const _pSD=_prM?_prM[1]+'-'+_prM[2]+'-'+_prM[3]:null;
+  const _pED=_prM?_prM[4]+'-'+_prM[5]+'-'+_prM[6]:null;
+  const periodBtn=_pSD&&_pED?'<button class="act-period-btn" data-sd="'+_pSD+'" data-ed="'+_pED+'" onclick="event.stopPropagation();_setPeriod(this.dataset.sd,this.dataset.ed)">📊 活動總成效</button>':'';
+
+  const qs=t.g>0
+    ?'<div class="aqswrap">'
+      +'<div class="aqs"><div class="v" style="color:#1e293b">'+t.g+unit+'</div><div class="l">總'+unit+'數</div></div>'
+      +(t.d>0?'<div class="aqs"><div class="v" style="color:#10b981">$'+Math.round(t.d).toLocaleString()+'</div><div class="l">成交</div></div>':'')
+      +(t.e>0?'<div class="aqs"><div class="v" style="color:#f59e0b">$'+Math.round(t.e).toLocaleString()+'</div><div class="l">衍伸</div></div>':'')
+      +'</div>'
+    :'<span style="font-size:11px;color:#94a3b8">暫無資料</span>';
+
+  if(t.g===0){
+    return'<div class="act-section">'
+      +'<div class="act-header" onclick="tA(\''+id+'\')">'
+      +'<div class="act-header-left">'+badge(act.p,gk,act.pl)
+      +'<div><div class="aname">'+act.lb+'</div>'+periodHtml+ncHtml+descHtml+'</div></div>'
+      +'<div style="display:flex;align-items:center;gap:8px">'+periodBtn+qs
+      +'<div class="achev open" id="ac-'+id+'">▼</div></div></div>'
+      +'<div class="act-body open" id="'+id+'" style="padding:16px 20px">'
+      +'<p style="color:#94a3b8;font-size:12px">篩選條件下暫無此活動資料</p></div></div>';
+  }
+
+  const hasFinancial=t.d>0||t.e>0;
+  const topbarCols=hasFinancial?'repeat(5,1fr)':'repeat(3,1fr)';
+  const _rkArr=stores.map(s=>({s,t2:bs[s]?bs[s].d+bs[s].e:0,tg:bs[s]?bs[s].g:0})).filter(x=>x.tg>0);
+  const _rkM=mkRankMap(_rkArr);
+  const _sortedSt=[...stores].sort((a,b)=>(bs[b]?.g||0)-(bs[a]?.g||0));
+  const sr=_sortedSt.map(s=>{
+    const b=bs[s];if(!b||!b.g)return'';
+    const rk=_rkM[s]?mkMedal(_rkM[s]):'';
+    return'<tr><td data-v="'+s+'">'+rk+s+'</td>'
+      +'<td data-v="'+b.g+'">'+b.g+'</td><td data-v="'+b.n+'" class="tn">'+b.n+'</td><td data-v="'+b.o+'" class="to">'+b.o+'</td>'
+      +'<td data-v="'+(b.d||0)+'" class="td2">'+(b.d?fm(b.d):'—')+'</td><td data-v="'+(b.e||0)+'" class="te">'+(b.e?fm(b.e):'—')+'</td><td data-v="'+(b.d+b.e)+'" class="tt">'+fm(b.d+b.e)+'</td></tr>';
+  }).join('');
+
+  const body=
+    '<div class="stats-topbar" style="grid-template-columns:'+topbarCols+'">'
+    +'<div class="stb-cell"><div class="stb-lbl">'+unit+'數</div><div class="stb-val" style="color:#1e293b">'+t.g+'</div><div class="stb-sub">'+unit+'</div></div>'
+    +'<div class="stb-cell"><div class="stb-lbl">新客</div><div class="stb-val" style="color:#92400e">'+t.n+'</div><div class="stb-sub">'+np+'%</div></div>'
+    +'<div class="stb-cell"><div class="stb-lbl">舊客</div><div class="stb-val" style="color:#374151">'+t.o+'</div><div class="stb-sub">'+op+'%</div></div>'
+    +(t.d>0?'<div class="stb-cell"><div class="stb-lbl">成交金額</div><div class="stb-val" style="color:#10b981;font-size:20px">'+fm(t.d)+'</div><div class="stb-sub">活動價合計</div></div>':'')
+    +(t.e>0?'<div class="stb-cell"><div class="stb-lbl">衍伸業績</div><div class="stb-val" style="color:#f59e0b;font-size:20px">'+fm(t.e)+'</div><div class="stb-sub">小計 - 活動價</div></div>':'')
+    +'</div>'
+    +'<div class="act-inner">'
+    +'<div class="act-left">'
+    +'<div class="ratio-title">新舊客比例</div>'
+    +'<div class="ratio-item"><div class="ratio-row"><span class="ratio-dot" style="background:#92400e"></span><span class="ratio-lbl" style="color:#92400e">新客</span><span class="ratio-cnt">'+t.n+' '+unit+'</span></div><div class="ratio-bar-bg"><div class="ratio-fill r-new" style="width:'+np+'%"></div></div></div>'
+    +'<div class="ratio-item"><div class="ratio-row"><span class="ratio-dot" style="background:#374151"></span><span class="ratio-lbl" style="color:#374151">舊客</span><span class="ratio-cnt">'+t.o+' '+unit+'</span></div><div class="ratio-bar-bg"><div class="ratio-fill r-old" style="width:'+op+'%"></div></div></div>'
+    +(hasFinancial?'<div class="total-box"><div class="total-box-lbl">成交 ＋ 衍伸 合計</div><div class="total-box-val">'+fm(t.d+t.e)+'</div></div>':'')
+    +'</div>'
+    +'<div class="act-right">'
+    +'<div class="tbl-title">各門市明細</div>'
+    +'<div class="twrap"><table class="stbl">'
+    +'<thead><tr><th onclick="sortTbl(this)">門市</th><th onclick="sortTbl(this)" class="sort-desc">'+unit+'數</th><th onclick="sortTbl(this)">新客</th><th onclick="sortTbl(this)">舊客</th><th onclick="sortTbl(this)">成交</th><th onclick="sortTbl(this)">衍伸</th><th onclick="sortTbl(this)">合計</th></tr></thead>'
+    +'<tbody>'+sr
+    +'<tr class="trow"><td>合計</td><td>'+t.g+'</td><td style="color:#f9fafb;font-weight:700">'+t.n+'</td><td style="color:#f9fafb;font-weight:700">'+t.o+'</td>'
+    +'<td class="td2">'+(t.d?fm(t.d):'—')+'</td><td class="te">'+(t.e?fm(t.e):'—')+'</td><td class="tt">'+fm(t.d+t.e)+'</td></tr>'
+    +'</tbody></table></div>'
+    +'</div></div>';
+
+  return'<div class="act-section">'
+    +'<div class="act-header" onclick="tA(\''+id+'\')">'
+    +'<div class="act-header-left">'+badge(act.p,gk,act.pl)
+    +'<div><div class="aname">'+act.lb+'</div>'+periodHtml+ncHtml+descHtml+'</div></div>'
+    +'<div style="display:flex;align-items:center;gap:8px">'+periodBtn+qs
+    +'<div class="achev open" id="ac-'+id+'">▼</div></div></div>'
+    +'<div class="act-body open" id="'+id+'">'+body+'</div></div>';
+}
+
+// 原渥 historical activity groups
+const GS_HIST=[
+  {k:'ny',ic:'🧧',lb:'過年×新年活動',pr:'2026/01/05－2026/02/28',acts:[
+    {k:'過年活動刮刮卡',lb:'過年刮刮卡（集點活動）',pl:'免費',p:0,pr:'2026/01/05－2026/02/28',nc:'不限',
+     ds:'滿16,888即贈1,688折價券；滿3,600即贈刮刮卡（可中現金回饋/療程加碼）'},
+    {k:'過年活動大禮包',lb:'馬年福袋大禮包 $16,888',p:16888,pr:'2026/01/05－2026/02/28',nc:'不限',
+     ds:'16,888馬年福袋大禮包（限量）'},
+  ]},
+  {k:'mf',ic:'💦',lb:'微分子爆水奇蹟',pr:'2026/01/08－2026/02/14',acts:[
+    {k:'微分子爆水奇蹟1999',lb:'微分子爆水奇蹟 $1,999',p:1999,pr:'2026/01/08－2026/02/14',nc:'不限',
+     ds:'AI肌膚檢測＋無針水光補水＋液態超皮秒調理＋超導導入＋大馬士革玫瑰保濕敷膜'},
+  ]},
+  {k:'tc',ic:'💫',lb:'童顏V臉限時加碼',pr:'2026/01/14－2026/02/14',acts:[
+    {k:'童顏V臉限時加碼',lb:'童顏V臉8,000發贈美白霜 $5,999',p:5999,pr:'2026/01/14－2026/02/14',nc:'不限',
+     ds:'童顏V臉8,000發贈美白霜 $5,999，限購300組'},
+  ]},
+  {k:'gs',ic:'🌹',lb:'3月女神節',pr:'2026/03/01－2026/03/31',acts:[
+    {k:'3月女神節',lb:'體雕2部位+纖萃一盒$3999',p:3999,pr:'2026/03/01－2026/03/31',nc:'不限'},
+  ]},
+  {k:'mn',ic:'🌸',lb:'母親節活動',pr:'2026/04/15－2026/05/20',acts:[
+    {k:'母親節滿額贈',lb:'滿額贈-童顏V臉or水光針',pl:'贈品',p:0,pr:'2026/04/15－2026/05/20',nc:'不限',unit:'人',
+     ds:'單次滿$30,000贈3,000發童顏V臉或水光針一堂＋VIP卡尊榮禮盒'},
+    {k:'母親節童顏V臉$21999',lb:'童顏V臉15,000發＋P4 4盒 $21,999',p:21999,pr:'2026/04/15－2026/05/20',nc:'不限'},
+    {k:'母親節無針水光$14999',lb:'無針水光8堂 $14,999',p:14999,pr:'2026/04/15－2026/05/20',nc:'不限',
+     ds:'無針水光8堂＋化妝水1瓶or慕斯1瓶＋保濕面膜or修護面膜'},
+    {k:'母親節美胸$19999',lb:'美胸4堂＋小香肩 $19,999',p:19999,pr:'2026/04/15－2026/05/20',nc:'不限',
+     ds:'美胸4堂＋小香肩 贈活絡代謝儀4堂'},
+    {k:'母親節肌肉管理$8888',lb:'肌肉管理課程買4贈1 $8,888',p:8888,pr:'2026/04/15－2026/05/20',nc:'不限'},
+  ]},
+];
+
+// ─── Badge renderer ───────────────────────────────────────────────────────
+function badge(p, gk, pl){
+  const s=pl?pl:(p===0?'活動':p>=10000?'$'+Math.round(p/1000)+'K':'$'+p.toLocaleString());
+  return'<span class="aprice" style="'+(BADGE[gk]||BADGE.w)+'">'+s+'</span>';
+}
+
+// ─── Date quick buttons ──────────────────────────────────────────────────
+const todayStr=()=>{const d=new Date();return d.toISOString().slice(0,10)};
+function weekStart(offset=0){const d=new Date();const day=d.getDay()||7;d.setDate(d.getDate()-day+1+offset*7);return d.toISOString().slice(0,10);}
+function weekEnd(offset=0){const d=new Date(weekStart(offset));d.setDate(d.getDate()+6);return d.toISOString().slice(0,10);}
+function monthStart(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';}
+const DQ=[
+  {lb:'全部', fn:()=>({sd:'',ed:'',mo:'全部'})},
+  {lb:'今天', fn:()=>({sd:todayStr(),ed:todayStr(),mo:'全部'})},
+  {lb:'昨天', fn:()=>{const d=new Date();d.setDate(d.getDate()-1);const s=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return{sd:s,ed:s,mo:'全部'};}},
+  {lb:'本週', fn:()=>({sd:weekStart(0),ed:weekEnd(0),mo:'全部'})},
+  {lb:'上週', fn:()=>({sd:weekStart(-1),ed:weekEnd(-1),mo:'全部'})},
+  {lb:'本月', fn:()=>({sd:monthStart(),ed:todayStr(),mo:'全部'})},
+  {lb:'自訂', fn:null},
+];
+const DQB=document.getElementById('dqb');
+DQ.forEach((q,i)=>{
+  const b=document.createElement('span');b.className='dq-btn'+(i===0?' active':'');b.textContent=q.lb;
+  b.onclick=()=>{
+    document.querySelectorAll('.dq-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    const custom=document.getElementById('custom-dates');
+    if(q.fn===null){custom.style.display='flex';return;}
+    custom.style.display='none';
+    const{sd,ed,mo}=q.fn();
+    SD=sd;ED=ed;SM=mo;CUR_MO='';
+    build();
+  };
+  DQB.appendChild(b);
+});
+function onDateInput(){
+  SD=document.getElementById('d-from').value||'';
+  ED=document.getElementById('d-to').value||'';
+  SM='全部';CUR_MO='';
+  build();
+}
+
+// ─── Screenshot in-page upload ───────────────────────────────────────────
+// ─── Print / PDF ─────────────────────────────────────────────────────────
+function printDashboard(){
+  // Expand all groups before printing so nothing is hidden
+  const allGroupBodies=document.querySelectorAll('.group-body,.act-body');
+  const hiddenItems=[];
+  allGroupBodies.forEach(el=>{
+    if(!el.classList.contains('open')){
+      hiddenItems.push(el);
+      el.classList.add('open');
+    }
+  });
+  // Small delay to let DOM update then print
+  setTimeout(()=>{
+    window.print();
+    // Restore collapsed state after print dialog closes
+    hiddenItems.forEach(el=>el.classList.remove('open'));
+  },150);
+}
+
+// ─── Render 原渥 activity card ────────────────────────────────────────────
+function rA(act, data, gk){
+  const{bs,t}=ca(data,act.k,act.unit==='人');
+  const np=pc(t.n,t.g),op=pc(t.o,t.g);
+  const id='a'+act.k.replace(/[^a-zA-Z0-9]/g,'_');
+  const periodHtml='';
+  const ncHtml=act.nc?'<div class="anc">👥 <span style="color:#94a3b8;font-size:10px">新舊客</span> <span style="color:#374151;font-weight:600">'+act.nc+'</span></div>':'';
+  const descHtml=act.ds?'<div class="aname-desc">📦 '+act.ds+'</div>':'';
+  const _prM=act.pr?act.pr.match(/(\d{4})\/(\d{2})\/(\d{2}).*?(\d{4})\/(\d{2})\/(\d{2})/):null;
+  const _pSD=_prM?_prM[1]+'-'+_prM[2]+'-'+_prM[3]:null;
+  const _pED=_prM?_prM[4]+'-'+_prM[5]+'-'+_prM[6]:null;
+  const periodBtn=_pSD&&_pED?'<button class="act-period-btn" data-sd="'+_pSD+'" data-ed="'+_pED+'" onclick="event.stopPropagation();_setPeriod(this.dataset.sd,this.dataset.ed)">📊 活動總成效</button>':'';
+  const p4total=act.p4?t.g*act.p4:0;
+  const p4qs=act.p4&&t.g>0
+    ?'<div class="aqs"><div class="v" style="color:#8b5cf6">'+p4total+'盒</div><div class="l">P4贈出</div></div>':'' ;
+  const _uLbl=act.unit==='人'?'人':'組';
+  const _uHead=act.unit==='人'?'總人數':'總組數';
+  const qs=t.g>0
+    ?'<div class="aqswrap">'
+      +'<div class="aqs"><div class="v" style="color:#1e293b">'+t.g+_uLbl+'</div><div class="l">'+_uHead+'</div></div>'
+      +'<div class="aqs"><div class="v" style="color:#10b981">'+fm(t.d)+'</div><div class="l">成交</div></div>'
+      +'<div class="aqs"><div class="v" style="color:#f59e0b">'+fm(t.e)+'</div><div class="l">衍伸</div></div>'
+      +p4qs+'</div>'
+    :'<span style="font-size:11px;color:#94a3b8">暫無資料</span>';
+
+  if(t.g===0){
+    return'<div class="act-section">'
+      +'<div class="act-header" onclick="tA(\''+id+'\')">'
+      +'<div class="act-header-left">'+badge(act.p,gk,act.pl)
+      +'<div><div class="aname">'+act.lb+'</div>'+periodHtml+ncHtml+descHtml+'</div></div>'
+      +'<div style="display:flex;align-items:center;gap:8px">'+periodBtn+qs
+      +'<div class="achev open" id="ac-'+id+'">▼</div></div></div>'
+      +'<div class="act-body open" id="'+id+'" style="padding:16px 20px">'
+      +'<p style="color:#94a3b8;font-size:12px">篩選條件下暫無此活動資料</p></div></div>';
+  }
+
+    const _isYQ_rA=YQS.includes(SS)||SS==='原綺全門市';
+  const _storeList_rA=SS==='全集團'?[...ST,...YQS]:(_isYQ_rA?YQS:ST);
+  const _raArr=_storeList_rA.map(s=>({s,t2:bs[s]?bs[s].d+bs[s].e:0,tg:bs[s]?bs[s].g:0})).filter(x=>x.tg>0);
+  const _raM=mkRankMap(_raArr);
+  const _sortedST=[..._storeList_rA].sort((a,b)=>(bs[b]?.g||0)-(bs[a]?.g||0));
+  const sr=_sortedST.map(s=>{
+    const b=bs[s];if(!b||!b.g)return'';
+    const rk=_raM[s]?mkMedal(_raM[s]):'';
+    return'<tr><td data-v="'+s+'">'+rk+s+'</td>'
+      +'<td data-v="'+b.g+'">'+b.g+'</td><td data-v="'+b.n+'" class="tn">'+b.n+'</td><td data-v="'+b.o+'" class="to">'+b.o+'</td>'
+      +'<td data-v="'+b.d+'" class="td2">'+fm(b.d)+'</td><td data-v="'+b.e+'" class="te">'+fm(b.e)+'</td><td data-v="'+(b.d+b.e)+'" class="tt">'+fm(b.d+b.e)+'</td></tr>';
+  }).join('');
+
+  const p4cell=act.p4
+    ?'<div class="stb-cell"><div class="stb-lbl">P4 贈出</div><div class="stb-val" style="color:#8b5cf6">'+p4total+'</div><div class="stb-sub">盒（每組×'+act.p4+'）</div></div>':'';
+  const topbarCols=act.p4?'repeat(6,1fr)':'repeat(5,1fr)';
+
+  const body=
+    '<div class="stats-topbar" style="grid-template-columns:'+topbarCols+'">'
+    +'<div class="stb-cell"><div class="stb-lbl">'+_uHead+'</div><div class="stb-val" style="color:#1e293b">'+t.g+'</div><div class="stb-sub">'+_uLbl+'</div></div>'
+    +'<div class="stb-cell"><div class="stb-lbl">新客</div><div class="stb-val" style="color:#92400e">'+t.n+'</div><div class="stb-sub">'+np+'%</div></div>'
+    +'<div class="stb-cell"><div class="stb-lbl">舊客</div><div class="stb-val" style="color:#374151">'+t.o+'</div><div class="stb-sub">'+op+'%</div></div>'
+    +'<div class="stb-cell"><div class="stb-lbl">成交金額</div><div class="stb-val" style="color:#10b981;font-size:20px">'+fm(t.d)+'</div><div class="stb-sub">活動價合計</div></div>'
+    +'<div class="stb-cell"><div class="stb-lbl">衍伸業績</div><div class="stb-val" style="color:#f59e0b;font-size:20px">'+fm(t.e)+'</div><div class="stb-sub">小計 - 活動價</div></div>'
+    +p4cell
+    +'</div>'
+    +'<div class="act-inner">'
+    +'<div class="act-left">'
+    +'<div class="ratio-title">新舊客比例</div>'
+    +'<div class="ratio-item"><div class="ratio-row"><span class="ratio-dot" style="background:#92400e"></span><span class="ratio-lbl" style="color:#92400e">新客</span><span class="ratio-cnt">'+t.n+' 組</span></div><div class="ratio-bar-bg"><div class="ratio-fill r-new" style="width:'+np+'%"></div></div></div>'
+    +'<div class="ratio-item"><div class="ratio-row"><span class="ratio-dot" style="background:#374151"></span><span class="ratio-lbl" style="color:#374151">舊客</span><span class="ratio-cnt">'+t.o+' 組</span></div><div class="ratio-bar-bg"><div class="ratio-fill r-old" style="width:'+op+'%"></div></div></div>'
+    +'<div class="total-box"><div class="total-box-lbl">成交 ＋ 衍伸 合計</div><div class="total-box-val">'+fm(t.d+t.e)+'</div></div>'
+    +'</div>'
+    +'<div class="act-right">'
+    +'<div class="tbl-title">各門市明細</div>'
+    +'<div class="twrap"><table class="stbl">'
+    +'<thead><tr><th onclick="sortTbl(this)">門市</th><th onclick="sortTbl(this)" class="sort-desc">組數</th><th onclick="sortTbl(this)">新客</th><th onclick="sortTbl(this)">舊客</th><th onclick="sortTbl(this)">成交</th><th onclick="sortTbl(this)">衍伸</th><th onclick="sortTbl(this)">合計</th></tr></thead>'
+    +'<tbody>'+sr
+    +'<tr class="trow"><td>合計</td><td>'+t.g+'</td><td style="color:#f9fafb;font-weight:700">'+t.n+'</td><td style="color:#f9fafb;font-weight:700">'+t.o+'</td>'
+    +'<td class="td2">'+fm(t.d)+'</td><td class="te">'+fm(t.e)+'</td><td class="tt">'+fm(t.d+t.e)+'</td></tr>'
+    +'</tbody></table></div>'
+    +'</div></div>';
+
+  return'<div class="act-section">'
+    +'<div class="act-header" onclick="tA(\''+id+'\')">'
+    +'<div class="act-header-left">'+badge(act.p,gk,act.pl)
+    +'<div><div class="aname">'+act.lb+'</div>'+periodHtml+ncHtml+descHtml+'</div></div>'
+    +'<div style="display:flex;align-items:center;gap:8px">'+periodBtn+qs
+    +'<div class="achev open" id="ac-'+id+'">▼</div></div></div>'
+    +'<div class="act-body open" id="'+id+'">'+body+'</div></div>';
+}
+
+// ─── Render 原綺 activity card ────────────────────────────────────────────
+function rYQ(act, gk, unit){
+  unit = act.unit || unit || '組';
+  const{bs,t,stores}=ca2(act.k);
+  const np=pc(t.n,t.g),op=pc(t.o,t.g);
+  const id='yq'+act.k.replace(/[^a-zA-Z0-9]/g,'_');
+  const periodHtml='';
+  // Description shown inline under period (always visible, not hidden in body)
+  const descHtml=act.ds?'<div class="aname-desc">📦 '+act.ds+'</div>':'';
+  const ncHtml=act.nc?'<div class="anc">👥 <span style="color:#94a3b8;font-size:10px">新舊客</span> <span style="color:#374151;font-weight:600">'+act.nc+'</span></div>':'';
+  const _prM=act.pr?act.pr.match(/(\d{4})\/(\d{2})\/(\d{2}).*?(\d{4})\/(\d{2})\/(\d{2})/):null;
+  const _pSD=_prM?_prM[1]+'-'+_prM[2]+'-'+_prM[3]:null;
+  const _pED=_prM?_prM[4]+'-'+_prM[5]+'-'+_prM[6]:null;
+  const periodBtn=_pSD&&_pED?'<button class="act-period-btn" data-sd="'+_pSD+'" data-ed="'+_pED+'" onclick="event.stopPropagation();_setPeriod(this.dataset.sd,this.dataset.ed)">📊 活動總成效</button>':'';
+
+  const qs=t.g>0
+    ?'<div class="aqswrap">'
+      +'<div class="aqs"><div class="v" style="color:#1e293b">'+t.g+unit+'</div><div class="l">總'+unit+'數</div></div>'
+      +(t.d>0?'<div class="aqs"><div class="v" style="color:#10b981">'+fm(t.d)+'</div><div class="l">成交</div></div>':'')
+      +(t.e>0?'<div class="aqs"><div class="v" style="color:#f59e0b">'+fm(t.e)+'</div><div class="l">衍伸</div></div>':'')
+      +'</div>'
+    :'<span style="font-size:11px;color:#94a3b8">暫無資料</span>';
+
+  if(t.g===0){
+    return'<div class="act-section">'
+      +'<div class="act-header" onclick="tA(\''+id+'\')">'
+      +'<div class="act-header-left">'+badge(act.p,gk,act.pl)
+      +'<div><div class="aname">'+act.lb+'</div>'+periodHtml+ncHtml+descHtml+'</div></div>'
+      +'<div style="display:flex;align-items:center;gap:8px">'+periodBtn+qs
+      +'<div class="achev open" id="ac-'+id+'">▼</div></div></div>'
+      +'<div class="act-body open" id="'+id+'" style="padding:16px 20px">'
+      +'<p style="color:#94a3b8;font-size:12px">篩選條件下暫無此活動資料</p></div></div>';
+  }
+
+  const hasFinancial=t.d>0||t.e>0;
+  const topbarCols=hasFinancial?'repeat(5,1fr)':'repeat(3,1fr)';
+
+  const _rkArr2=stores.map(s=>({s,t2:bs[s]?bs[s].d+bs[s].e:0,tg:bs[s]?bs[s].g:0})).filter(x=>x.tg>0);
+  const _rkM=mkRankMap(_rkArr2);
+  const _sortedSt=[...stores].sort((a,b)=>(bs[b]?.g||0)-(bs[a]?.g||0));
+  const sr=_sortedSt.map(s=>{
+    const b=bs[s];if(!b||!b.g)return'';
+    const rk=_rkM[s]?mkMedal(_rkM[s]):'';
+    return'<tr><td data-v="'+s+'">'+rk+s+'</td>'
+      +'<td data-v="'+b.g+'">'+b.g+'</td><td data-v="'+b.n+'" class="tn">'+b.n+'</td><td data-v="'+b.o+'" class="to">'+b.o+'</td>'
+      +'<td data-v="'+(b.d||0)+'" class="td2">'+(b.d?fm(b.d):'—')+'</td><td data-v="'+(b.e||0)+'" class="te">'+(b.e?fm(b.e):'—')+'</td><td data-v="'+(b.d+b.e)+'" class="tt">'+fm(b.d+b.e)+'</td></tr>';
+  }).join('');
+
+  const body=
+    '<div class="stats-topbar" style="grid-template-columns:'+topbarCols+'">'
+    +'<div class="stb-cell"><div class="stb-lbl">'+unit+'數</div><div class="stb-val" style="color:#1e293b">'+t.g+'</div><div class="stb-sub">'+unit+'</div></div>'
+    +'<div class="stb-cell"><div class="stb-lbl">新客</div><div class="stb-val" style="color:#92400e">'+t.n+'</div><div class="stb-sub">'+np+'%</div></div>'
+    +'<div class="stb-cell"><div class="stb-lbl">舊客</div><div class="stb-val" style="color:#374151">'+t.o+'</div><div class="stb-sub">'+op+'%</div></div>'
+    +(t.d>0?'<div class="stb-cell"><div class="stb-lbl">成交金額</div><div class="stb-val" style="color:#10b981;font-size:20px">'+fm(t.d)+'</div><div class="stb-sub">活動價合計</div></div>':'')
+    +(t.e>0?'<div class="stb-cell"><div class="stb-lbl">衍伸業績</div><div class="stb-val" style="color:#f59e0b;font-size:20px">'+fm(t.e)+'</div><div class="stb-sub">小計 - 活動價</div></div>':'')
+    +'</div>'
+    +'<div class="act-inner">'
+    +'<div class="act-left">'
+    +'<div class="ratio-title">新舊客比例</div>'
+    +'<div class="ratio-item"><div class="ratio-row"><span class="ratio-dot" style="background:#92400e"></span><span class="ratio-lbl" style="color:#92400e">新客</span><span class="ratio-cnt">'+t.n+' '+unit+'</span></div><div class="ratio-bar-bg"><div class="ratio-fill r-new" style="width:'+np+'%"></div></div></div>'
+    +'<div class="ratio-item"><div class="ratio-row"><span class="ratio-dot" style="background:#374151"></span><span class="ratio-lbl" style="color:#374151">舊客</span><span class="ratio-cnt">'+t.o+' '+unit+'</span></div><div class="ratio-bar-bg"><div class="ratio-fill r-old" style="width:'+op+'%"></div></div></div>'
+    +(hasFinancial?'<div class="total-box"><div class="total-box-lbl">成交 ＋ 衍伸 合計</div><div class="total-box-val">'+fm(t.d+t.e)+'</div></div>':'')
+    +'</div>'
+    +'<div class="act-right">'
+    +'<div class="tbl-title">各門市明細</div>'
+    +'<div class="twrap"><table class="stbl">'
+    +'<thead><tr><th onclick="sortTbl(this)">門市</th><th onclick="sortTbl(this)" class="sort-desc">'+unit+'數</th><th onclick="sortTbl(this)">新客</th><th onclick="sortTbl(this)">舊客</th><th onclick="sortTbl(this)">成交</th><th onclick="sortTbl(this)">衍伸</th><th onclick="sortTbl(this)">合計</th></tr></thead>'
+    +'<tbody>'+sr
+    +'<tr class="trow"><td>合計</td><td>'+t.g+'</td><td style="color:#f9fafb;font-weight:700">'+t.n+'</td><td style="color:#f9fafb;font-weight:700">'+t.o+'</td>'
+    +'<td class="td2">'+(t.d?fm(t.d):'—')+'</td><td class="te">'+(t.e?fm(t.e):'—')+'</td><td class="tt">'+fm(t.d+t.e)+'</td></tr>'
+    +'</tbody></table></div>'
+    +'</div></div>';
+
+  // Description shown in header (always visible); body has no separate desc bar
+  return'<div class="act-section">'
+    +'<div class="act-header" onclick="tA(\''+id+'\')">'
+    +'<div class="act-header-left">'+badge(act.p,gk,act.pl)
+    +'<div><div class="aname">'+act.lb+'</div>'+periodHtml+ncHtml+descHtml+'</div></div>'
+    +'<div style="display:flex;align-items:center;gap:8px">'+periodBtn+qs
+    +'<div class="achev open" id="ac-'+id+'">▼</div></div></div>'
+    +'<div class="act-body open" id="'+id+'">'+body+'</div></div>';
+}
+
+// ─── Group card builder (shared) ─────────────────────────────────────────
+function makeGroupCard(g, idPfx, actHtml, gg, gd, ge, unit){
+  unit=unit||'組';
+  const div=document.createElement('div');div.className='activity-group';
+  div.innerHTML=
+    '<div class="group-header" onclick="tG(\''+idPfx+g.k+'\')">'
+    +'<div class="group-header-left"><div class="group-icon gi-'+g.k+'">'+g.ic+'</div>'
+    +'<div><div class="group-title">'+g.lb+(g.pr?' <span class="group-pr">'+g.pr+'</span>':'')+'</div><div class="group-subtitle">'+g.acts.length+' 個活動</div></div></div>'
+    +'<div style="display:flex;align-items:center;gap:20px">'
+    +'<div class="gs-wrap">'
+    +'<div class="gs-item"><div class="gs-v" style="color:#1e293b">'+gg+unit+'</div><div class="gs-l">總'+unit+'數</div></div>'
+    +(gd>0||idPfx===''?'<div class="gs-item"><div class="gs-v" style="color:#10b981">'+fm(gd)+'</div><div class="gs-l">成交</div></div>':'')
+    +(ge>0||idPfx===''?'<div class="gs-item"><div class="gs-v" style="color:#f59e0b">'+fm(ge)+'</div><div class="gs-l">衍伸</div></div>':'')
+    +'</div><div class="chev open" id="cg-'+idPfx+g.k+'">▼</div></div></div>'
+    +'<div class="group-body open" id="gb-'+idPfx+g.k+'">'+actHtml+'</div>';
+  return div;
+}
+
+// ─── Main build ───────────────────────────────────────────────────────────
+// ─── Sortable table ───────────────────────────────────────────────────────
+function sortTbl(th){
+  const ths=Array.from(th.closest('tr').querySelectorAll('th'));
+  const col=ths.indexOf(th);
+  const tbody=th.closest('table').querySelector('tbody');
+  const rows=Array.from(tbody.rows);
+  const totalRow=rows[rows.length-1];
+  const dataRows=rows.slice(0,-1);
+  const wasDesc=th.classList.contains('sort-desc');
+  const asc=wasDesc;
+  ths.forEach(h=>h.classList.remove('sort-asc','sort-desc'));
+  th.classList.add(asc?'sort-asc':'sort-desc');
+  dataRows.sort((a,b)=>{
+    const av=a.cells[col]?.dataset.v??'';
+    const bv=b.cells[col]?.dataset.v??'';
+    const an=parseFloat(av);const bn=parseFloat(bv);
+    const num=!isNaN(an)&&!isNaN(bn);
+    const r=num?an-bn:av.localeCompare(bv,'zh-TW');
+    return asc?r:-r;
+  });
+  dataRows.forEach(r=>tbody.appendChild(r));
+  tbody.appendChild(totalRow);
+}
+
+// ─── Month filter select ──────────────────────────────────────────────────
+function _buildMonthSel(){
+  const sel=document.getElementById('mo-filter');
+  if(!sel)return;
+  const YQ_MONTHS=['2025-12','2026-01','2026-02','2026-03','2026-04','2026-05'];
+  const allMos=[...new Set([...RAW.map(r=>r.month),...YQ_MONTHS])].sort();
+  sel.innerHTML='<option value="">全部月份</option>';
+  allMos.forEach(mo=>{
+    const o=document.createElement('option');
+    o.value=mo;o.textContent=mo.replace('-','/');
+    sel.appendChild(o);
+  });
+  sel.value=CUR_MO;
+}
+function _setMonth(mo){
+  CUR_MO=mo;
+  if(!mo){SM='全部';SD='';ED='';}
+  else{
+    const[y,m]=mo.split('-').map(Number);
+    const lastDay=new Date(y,m,0).getDate();
+    SD=mo+'-01';ED=mo+'-'+String(lastDay).padStart(2,'0');SM='全部';
+  }
+  document.querySelectorAll('.dq-btn').forEach(x=>x.classList.remove('active'));
+  document.getElementById('custom-dates').style.display='none';
+  build();
+}
+
+// ─── Activity name filter dropdown ────────────────────────────────────────
+function _buildActFilter(){
+  const sel=document.getElementById('act-filter');
+  if(!sel)return;
+  const cur=ACTF;
+  sel.innerHTML='<option value="">全部活動</option>';
+  // helper: create optgroup with label
+  const mkGrp=lb=>{const g=document.createElement('optgroup');g.label=lb;sel.appendChild(g);return g;};
+  // 原渥
+  const grpRW=mkGrp('原渥');
+  const seenRW=new Set();
+  [...GS_HIST,...GS].forEach(g=>{
+    if(seenRW.has(g.lb))return;
+    seenRW.add(g.lb);
+    const o=document.createElement('option');
+    o.value='rw::'+g.lb;o.textContent=g.lb;
+    grpRW.appendChild(o);
+  });
+  // 原綺
+  const grpYQ=mkGrp('原綺');
+  GS_YQ.forEach(g=>{
+    const o=document.createElement('option');
+    o.value='yq::'+g.lb;o.textContent=g.lb;
+    grpYQ.appendChild(o);
+  });
+  // 線上通路
+  const grpOL=mkGrp('線上通路');
+  OL_DATA.forEach(g=>{
+    const o=document.createElement('option');
+    o.value='ol::'+g.k;o.textContent=g.lb;
+    grpOL.appendChild(o);
+  });
+  // 產品
+  const grpPD=mkGrp('門市產品');
+  const seenPD=new Set();
+  [...GS_HIST_PROD,...GS_PROD].forEach(g=>{
+    if(seenPD.has(g.lb))return;
+    seenPD.add(g.lb);
+    const o=document.createElement('option');
+    o.value='pd::'+g.lb;o.textContent=g.lb;
+    grpPD.appendChild(o);
+  });
+  sel.value=cur;
+}
+
+function build(){
+  const data=fl(RAW);
+  const isYQStore=YQS.includes(SS)||SS==='原綺全門市';
+  const fOL=ACTF.startsWith('ol::')?ACTF.slice(4):null;
+  const isOLStore=SS==='線上通路'||fOL!==null;
+  const isProdStore=SS==='產品門市';
+  const showRW=!isYQStore&&!isOLStore&&!isProdStore;
+  const showYQ=(SS==='全集團'||isYQStore)&&!isOLStore&&!isProdStore;
+  const showPROD=showRW||isProdStore||isYQStore; // 門市產品：原渥各門市、獨立產品視圖、原綺門市
+
+  // Build month & activity dropdowns
+  _buildMonthSel();
+  _buildActFilter();
+
+  // ── ACTF filtering ──────────────────────────────────────────────────
+  const fRW=ACTF.startsWith('rw::')?ACTF.slice(4):(ACTF===''?null:'__none__');
+  const fYQ=ACTF.startsWith('yq::')?ACTF.slice(4):(ACTF===''?null:'__none__');
+  const fPD=ACTF.startsWith('pd::')?ACTF.slice(4):(ACTF===''?null:'__none__');
+  const filtGS_HIST=fRW===null?GS_HIST:GS_HIST.filter(g=>g.lb===fRW);
+  const filtGS=fRW===null?GS:GS.filter(g=>g.lb===fRW);
+  const filtGS_YQ=fYQ===null?GS_YQ:GS_YQ.filter(g=>g.lb===fYQ);
+  const filtGS_HIST_PROD=fPD===null?GS_HIST_PROD:GS_HIST_PROD.filter(g=>g.lb===fPD);
+  const filtGS_PROD=fPD===null?GS_PROD:GS_PROD.filter(g=>g.lb===fPD);
+
+  // 原渥 totals
+  let rwG=0,rwD=0,rwE=0;
+  if(showRW) data.forEach(r=>{rwG++;rwD+=r.act_price;rwE+=Math.max(0,r.ext_revenue);});
+
+  // 產品 totals (PROD_RAW filtered)
+  const prodData=fl(PROD_RAW);
+  let pdG=0,pdD=0,pdE=0;
+  if(showPROD){prodData.forEach(r=>{pdG++;pdD+=r.act_price;pdE+=Math.max(0,r.ext_revenue);});}
+
+  // 原綺 totals
+  let yqG=0,yqD=0,yqE=0;
+  if(showYQ){
+    GS_YQ.forEach(g=>{
+      g.acts.forEach(a=>{const{t}=ca2(a.k);yqG+=t.g;yqD+=t.d;yqE+=t.e;});
+    });
+  }
+
+  // Add 原渥 historical pre-aggregated totals
+  let histG=0,histD=0,histE=0;
+  if(showRW){
+    GS_HIST.forEach(g=>{
+      g.acts.forEach(a=>{const{t}=ca_hist(a.k);histG+=t.g;histD+=t.d;histE+=t.e;});
+    });
+  }
+
+  const YQ_MONTHS=['2025-12','2026-01','2026-02','2026-03','2026-04','2026-05'];
+  const allMos=[...new Set([...RAW.map(r=>r.month),...YQ_MONTHS])].sort();
+  if(isOLStore){
+    document.getElementById('hsub').textContent='線上通路｜SL官網活動組數統計　資料來源：行銷活動組數統計表';
+  } else if(isProdStore){
+    document.getElementById('hsub').textContent='資料範圍：產品門市銷售　共 '+PROD_RAW.length+' 筆記錄（門市產品）';
+  } else {
+    document.getElementById('hsub').textContent='資料範圍：'+allMos[0]+' 至 '+allMos[allMos.length-1]+'　共 '+RAW.length+' 筆記錄（原渥）';
+  }
+
+  // ── Brand bar above summary (single-brand view, non-collapsible) ────
+  const BB=document.getElementById('brand-bar');
+  if(isProdStore){
+    BB.className='show';
+    BB.innerHTML='<div class="brand-header bh-prod"><div class="bh-left"><span class="bh-title">📦 產品｜門市銷售活動</span><span class="bh-date">2026/04 – </span></div></div>';
+  } else if(isOLStore){
+    BB.className='show';
+    BB.innerHTML='<div class="brand-header" style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-left:4px solid #059669"><div class="bh-left"><span class="bh-title" style="color:#065f46">📦 產品｜線上通路 SL官網活動</span><span class="bh-date" style="color:#059669">資料來源：行銷活動組數統計表</span></div></div>';
+  } else if(!showYQ){
+    BB.className='';BB.innerHTML='';
+  } else if(!showRW){
+    BB.className='show';
+    BB.innerHTML='<div class="brand-header bh-yuanqi"><div class="bh-left"><span class="bh-title">🌸 原綺｜母親節活動</span><span class="bh-date">2026/04/15 – 2026/05/20</span></div></div>';
+  } else {
+    BB.className='';BB.innerHTML='';
+  }
+
+  const C=document.getElementById('MC');C.innerHTML='';
+  const bothVisible=showRW&&showYQ;
+  const actualShowRW=showRW&&(filtGS_HIST.length>0||filtGS.length>0);
+  const actualShowYQ=showYQ&&filtGS_YQ.length>0;
+  const actualShowPROD=showPROD&&(filtGS_HIST_PROD.length>0||filtGS_PROD.length>0);
+
+  // helper: build collapsible brand header + body
+  function brandSection(brandId,hdrClass,titleHtml,dateStr,groupCount,renderFn){
+    const prevOpen=document.getElementById('brand-'+brandId+'-body');
+    const wasOpen=!prevOpen||prevOpen.style.display!=='none';
+    const hdr=document.createElement('div');
+    hdr.className='brand-header '+hdrClass;
+    hdr.onclick=()=>tBrand(brandId);
+    hdr.innerHTML=
+      '<div class="bh-left"><span class="bh-title">'+titleHtml+'</span>'
+      +'<span class="bh-date">'+dateStr+'</span></div>'
+      +'<div class="bh-right"><span class="bh-cnt">'+groupCount+' 個活動群組</span>'
+      +'<span class="bh-chev'+(wasOpen?' open':'')+'" id="bd-chev-'+brandId+'">▼</span></div>';
+    C.appendChild(hdr);
+    const body=document.createElement('div');
+    body.id='brand-'+brandId+'-body';
+    body.style.display=wasOpen?'':'none';
+    renderFn(body);
+    C.appendChild(body);
+  }
+
+  // ── Hide zero-data groups when a date filter is active ───────────────────
+  const _dateFiltered=SD!==''||SM!=='全部';
+  function _hiddenNote(target,names){
+    if(!names.length)return;
+    const p=document.createElement('p');
+    p.style.cssText='padding:6px 20px 14px;font-size:11.5px;color:#94a3b8;margin:0';
+    p.textContent='已隱藏 '+names.length+' 個無資料活動（'+names.join('、')+'）';
+    target.appendChild(p);
+  }
+
+  // 原渥 brand section
+  if(actualShowRW){
+    const rwGroupCount=filtGS_HIST.length+filtGS.length;
+    if(bothVisible){
+      brandSection('rw','bh-yuanwo','🏬 原渥｜全部活動','2026/01 – 2026/06',rwGroupCount,body=>{
+        const hidden=[];
+        filtGS_HIST.forEach(g=>{
+          let gg=0,gd=0,ge=0;
+          g.acts.forEach(a=>{const{t}=ca_hist(a.k);gg+=t.g;gd+=t.d;ge+=t.e;});
+          if(gg===0&&_dateFiltered){hidden.push(g.lb);return;}
+          body.appendChild(makeGroupCard(g,'rh-',g.acts.map(a=>rHIST(a,g.k)).join(''),gg,gd,ge));
+        });
+        filtGS.forEach(g=>{
+          let gg=0,gd=0,ge=0;
+          g.acts.forEach(a=>{const{t}=ca(data,a.k,a.unit==='人');gg+=t.g;gd+=t.d;ge+=t.e;});
+          if(gg===0&&_dateFiltered){hidden.push(g.lb);return;}
+          body.appendChild(makeGroupCard(g,'',g.acts.map(a=>rA(a,data,g.k)).join(''),gg,gd,ge));
+        });
+        _hiddenNote(body,hidden);
+      });
+    } else {
+      const hidden=[];
+      filtGS_HIST.forEach(g=>{
+        let gg=0,gd=0,ge=0;
+        g.acts.forEach(a=>{const{t}=ca_hist(a.k);gg+=t.g;gd+=t.d;ge+=t.e;});
+        if(gg===0&&_dateFiltered){hidden.push(g.lb);return;}
+        C.appendChild(makeGroupCard(g,'rh-',g.acts.map(a=>rHIST(a,g.k)).join(''),gg,gd,ge));
+      });
+      filtGS.forEach(g=>{
+        let gg=0,gd=0,ge=0;
+        g.acts.forEach(a=>{const{t}=ca(data,a.k,a.unit==='人');gg+=t.g;gd+=t.d;ge+=t.e;});
+        if(gg===0&&_dateFiltered){hidden.push(g.lb);return;}
+        C.appendChild(makeGroupCard(g,'',g.acts.map(a=>rA(a,data,g.k)).join(''),gg,gd,ge));
+      });
+      _hiddenNote(C,hidden);
+    }
+  }
+
+  // 原綺 brand section
+  if(actualShowYQ){
+    if(bothVisible){
+      brandSection('yq','bh-yuanqi','🌸 原綺｜全部活動','2025/12 – 2026/06',filtGS_YQ.length,body=>{
+        const hidden=[];
+        filtGS_YQ.forEach(g=>{
+          let gg=0,gd=0,ge=0;
+          g.acts.forEach(a=>{const{t}=ca2(a.k);gg+=t.g;gd+=t.d;ge+=t.e;});
+          if(gg===0&&_dateFiltered){hidden.push(g.lb);return;}
+          body.appendChild(makeGroupCard(g,'yq-',g.acts.map(a=>rYQ(a,g.k,g.unit)).join(''),gg,gd,ge,g.unit));
+        });
+        _hiddenNote(body,hidden);
+      });
+    } else {
+      const hidden=[];
+      filtGS_YQ.forEach(g=>{
+        let gg=0,gd=0,ge=0;
+        g.acts.forEach(a=>{const{t}=ca2(a.k);gg+=t.g;gd+=t.d;ge+=t.e;});
+        if(gg===0&&_dateFiltered){hidden.push(g.lb);return;}
+        C.appendChild(makeGroupCard(g,'yq-',g.acts.map(a=>rYQ(a,g.k,g.unit)).join(''),gg,gd,ge,g.unit));
+      });
+      _hiddenNote(C,hidden);
+    }
+  }
+
+
+  // 產品 brand section (門市銷售)
+  if(actualShowPROD){
+    const pdGroupCount=filtGS_HIST_PROD.length+filtGS_PROD.length;
+    if(bothVisible){
+      // 全集團視圖：用可收合的 brandSection wrapper
+      brandSection('prod','bh-prod','📦 產品｜門市銷售活動','2026/04 – ',pdGroupCount,body=>{
+        const hidden=[];
+        filtGS_HIST_PROD.forEach(g=>{
+          let gg=0,gd=0,ge=0;
+          g.acts.forEach(a=>{const{t}=ca_hist(a.k);gg+=t.g;gd+=t.d;ge+=t.e;});
+          if(gg===0&&_dateFiltered){hidden.push(g.lb);return;}
+          body.appendChild(makeGroupCard(g,'pd-hist-',g.acts.map(a=>rHIST(a,g.k)).join(''),gg,gd,ge));
+        });
+        filtGS_PROD.forEach(g=>{
+          let gg=0,gd=0,ge=0;
+          g.acts.forEach(a=>{const{t}=ca(prodData,a.k);gg+=t.g;gd+=t.d;ge+=t.e;});
+          if(gg===0&&_dateFiltered){hidden.push(g.lb);return;}
+          body.appendChild(makeGroupCard(g,'pd-',g.acts.map(a=>rA(a,prodData,g.k)).join(''),gg,gd,ge));
+        });
+        _hiddenNote(body,hidden);
+      });
+    } else {
+      // 單品牌視圖（產品門市 pill）：直接展開，不加第二層 wrapper
+      const hidden=[];
+      filtGS_HIST_PROD.forEach(g=>{
+        let gg=0,gd=0,ge=0;
+        g.acts.forEach(a=>{const{t}=ca_hist(a.k);gg+=t.g;gd+=t.d;ge+=t.e;});
+        if(gg===0&&_dateFiltered){hidden.push(g.lb);return;}
+        C.appendChild(makeGroupCard(g,'pd-hist-',g.acts.map(a=>rHIST(a,g.k)).join(''),gg,gd,ge));
+      });
+      filtGS_PROD.forEach(g=>{
+        let gg=0,gd=0,ge=0;
+        g.acts.forEach(a=>{const{t}=ca(prodData,a.k);gg+=t.g;gd+=t.d;ge+=t.e;});
+        if(gg===0&&_dateFiltered){hidden.push(g.lb);return;}
+        C.appendChild(makeGroupCard(g,'pd-',g.acts.map(a=>rA(a,prodData,g.k)).join(''),gg,gd,ge));
+      });
+      _hiddenNote(C,hidden);
+    }
+  }
+
+  // ── 線上通路 section ────────────────────────────────────────────────────
+  if(isOLStore){
+    (fOL?OL_DATA.filter(g=>g.k===fOL):OL_DATA).forEach(grp=>{
+      const totalUnits=grp.items.reduce((s,i)=>s+i.units,0);
+      const div=document.createElement('div');
+      div.className='activity-group';
+      // Build item rows
+      const itemRows=grp.items.map((item,idx)=>{
+        const rowId='ol_item_'+grp.k+'_'+idx;
+        return'<div class="act-section">'
+          +'<div class="act-header" style="cursor:default">'
+          +'<div class="act-header-left">'
+          +'<div style="min-width:28px;height:28px;border-radius:8px;background:#ecfdf5;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">🏷️</div>'
+          +'<div style="margin-left:10px"><div class="aname" style="font-size:13px">'+item.lb+'</div>'
+          +'<div style="font-size:11px;color:#94a3b8;margin-top:2px">SL／官網 累積組數</div></div></div>'
+          +'<div style="display:flex;align-items:center;gap:10px">'
+          +'<div class="aqswrap"><div class="aqs">'
+          +'<div class="v" style="color:#059669;font-size:22px">'+item.units+'</div>'
+          +'<div class="l">累積組數</div></div></div>'
+          +'</div></div></div>';
+      }).join('');
+
+      div.innerHTML=
+        '<div class="group-header" onclick="tG(\''+grp.k+'\')">'
+        +'<div class="group-header-left">'
+        +'<div class="group-icon" style="background:#ecfdf5;color:#059669;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">'+grp.ic+'</div>'
+        +'<div style="margin-left:12px"><div class="group-title">'+grp.lb+' <span class="group-pr">'+grp.pr+'</span></div>'
+        +'<div class="group-subtitle">'+grp.items.length+' 個活動項目</div></div></div>'
+        +'<div style="display:flex;align-items:center;gap:20px">'
+        +'<div class="gs-wrap">'
+        +'<div class="gs-item"><div class="gs-v" style="color:#059669">'+totalUnits+'組</div><div class="gs-l">累積組數</div></div>'
+        +'</div><div class="chev open" id="cg-'+grp.k+'">▼</div></div></div>'
+        +'<div class="group-body open" id="gb-'+grp.k+'">'+itemRows+'</div>';
+      C.appendChild(div);
+    });
+  }
+
+  // If ACTF active but nothing matched, show hint
+  if(ACTF&&!actualShowRW&&!actualShowYQ&&!isOLStore&&!actualShowPROD){
+    C.innerHTML='<p style="padding:32px 24px;color:#94a3b8;font-size:13px">篩選條件下找不到符合的活動</p>';
+  }
+}
+
+// ─── Activity period filter ───────────────────────────────────────────────
+function _setPeriod(sd,ed){
+  SD=sd;ED=ed;SM='全部';CUR_MO='';
+  document.getElementById('custom-dates').style.display='none';
+  document.querySelectorAll('.dq-btn').forEach(x=>x.classList.remove('active'));
+  build();
+}
+
+// ─── Brand section toggle ─────────────────────────────────────────────────
+function tBrand(b){
+  const body=document.getElementById('brand-'+b+'-body');
+  const chev=document.getElementById('bd-chev-'+b);
+  if(!body)return;
+  const isOpen=body.style.display!=='none';
+  body.style.display=isOpen?'none':'';
+  if(chev)chev.classList.toggle('open',!isOpen);
+}
+
+// ─── Toggle helpers ───────────────────────────────────────────────────────
+function tG(k){
+  const b=document.getElementById('gb-'+k),c=document.getElementById('cg-'+k);
+  if(!b)return;const o=b.classList.contains('open');b.classList.toggle('open',!o);c.classList.toggle('open',!o);
+}
+function tA(id){
+  const b=document.getElementById(id),c=document.getElementById('ac-'+id);
+  if(!b)return;const o=b.classList.contains('open');b.classList.toggle('open',!o);c.classList.toggle('open',!o);
+}
+
+// ─── Store pills ──────────────────────────────────────────────────────────
+// Special pills: '全集團' | '原渥全門市' | individual 原渥 | '原綺全門市' | individual 原綺
+const BRAND_STYLES={
+  '全集團':   {def:'background:#1a1a1a;color:#f9fafb;border:1.5px solid #374151',   off:'background:#f8fafc;color:#94a3b8;border:1.5px solid #e2e8f0'},
+  '原渥全門市':{def:'background:#1e40af;color:#fff;border:1.5px solid #1d4ed8',       off:'background:#f8fafc;color:#94a3b8;border:1.5px solid #e2e8f0'},
+  '原綺全門市':{def:'background:#be185d;color:#fff;border:1.5px solid #9d174d',       off:'background:#f8fafc;color:#94a3b8;border:1.5px solid #e2e8f0'},
+  '產品門市':  {def:'background:#16a34a;color:#fff;border:1.5px solid #15803d',         off:'background:#f8fafc;color:#94a3b8;border:1.5px solid #e2e8f0'},
+};
+
+function setStore(s){
+  SS=s;
+  ACTF='';
+  const _aSel=document.getElementById('act-filter');if(_aSel)_aSel.value='';
+  document.querySelectorAll('.pill.store').forEach(el=>{
+    const ss=el.dataset.store;if(!ss)return;
+    if(BRAND_STYLES[ss]){
+      el.style.cssText=ss===s?BRAND_STYLES[ss].def:BRAND_STYLES[ss].off;
+    } else {
+      const active=ss===s;
+      const c=SC[ss]||'#64748b';
+      el.style.cssText=active
+        ?'background:'+c+';color:#fff;border:1.5px solid '+c
+        :'background:#f8fafc;color:'+c+';border:1.5px solid '+c+'55';
+    }
+  });
+  build();
+}
+
+const SP=document.getElementById('sp');
+
+// 全集團
+(()=>{const p=document.createElement('span');p.className='pill store';p.textContent='全集團';p.dataset.store='全集團';p.style.cssText=BRAND_STYLES['全集團'].def;p.onclick=()=>setStore('全集團');SP.appendChild(p);})();
+
+// Separator
+(()=>{const sep=document.createElement('span');sep.className='store-sep';SP.appendChild(sep);})();
+
+// 原渥全門市 + individual 原渥 stores
+(()=>{const p=document.createElement('span');p.className='pill store';p.textContent='原渥全門市';p.dataset.store='原渥全門市';p.style.cssText=BRAND_STYLES['原渥全門市'].off;p.onclick=()=>setStore('原渥全門市');SP.appendChild(p);})();
+ST.forEach(s=>{
+  const p=document.createElement('span');
+  p.className='pill store';p.textContent=s;p.dataset.store=s;
+  const _sc=SC[s]||'#64748b';
+  p.style.cssText='background:#f8fafc;color:'+_sc+';border:1.5px solid '+_sc+'55';
+  p.onclick=()=>setStore(s);
+  SP.appendChild(p);
+});
+
+// Separator
+(()=>{const sep=document.createElement('span');sep.className='store-sep';SP.appendChild(sep);})();
+
+// 原綺全門市 + individual 原綺 stores
+(()=>{const p=document.createElement('span');p.className='pill store';p.textContent='原綺全門市';p.dataset.store='原綺全門市';p.style.cssText=BRAND_STYLES['原綺全門市'].off;p.onclick=()=>setStore('原綺全門市');SP.appendChild(p);})();
+YQS.forEach(s=>{
+  const p=document.createElement('span');
+  p.className='pill store';p.textContent=s;p.dataset.store=s;
+  const _syq=SC[s]||'#db2777';
+  p.style.cssText='background:#f8fafc;color:'+_syq+';border:1.5px solid '+_syq+'55';
+  p.onclick=()=>setStore(s);
+  SP.appendChild(p);
+});
+
+// Separator
+(()=>{const sep=document.createElement('span');sep.className='store-sep';SP.appendChild(sep);})();
+
+// 線上通路
+(()=>{
+  const p=document.createElement('span');p.className='pill store';p.textContent='線上通路';
+  p.dataset.store='線上通路';
+  const _c=SC['線上通路'];
+  p.style.cssText='background:#f8fafc;color:'+_c+';border:1.5px solid '+_c+'55';
+  p.onclick=()=>setStore('線上通路');
+  SP.appendChild(p);
+})();
+
+// 門市產品
+(()=>{
+  const p=document.createElement('span');p.className='pill store';p.textContent='門市產品';
+  p.dataset.store='產品門市';
+  p.style.cssText=BRAND_STYLES['產品門市'].off;
+  p.onclick=()=>setStore('產品門市');
+  SP.appendChild(p);
+})();
+
+
+build();
+
+// ─── Timeline / Gantt data ────────────────────────────────────────────────────
+// b=brand a=name s=start(YYYY-MM-DD) e=end(YYYY-MM-DD,'2026-12-31'=ongoing)
+// c=barColor d=details gid=statsGroupId(null=no stats link)
+const TIMELINE=[
+  // ── 原綺 ─────────────────────────────────────────────────────────────────
+  {b:'原綺',a:'年終感謝祭',s:'2025-12-01',e:'2026-02-28',c:'#f97316',gid:'gb-yq-ny',actKey:'年終感謝祭',
+   d:'洢蓮絲2cc $39,999 ／ 喬亞登3CC $39,999 ／ 電波500發 $39,999 ／ 音波800發 $39,999 ／ 電波+音波各300發 $39,999'},
+  {b:'原綺',a:'埋線方案（限劉醫師）',s:'2025-12-09',e:'2026-02-14',c:'#fb923c',gid:'gb-yq-el',actKey:'埋線方案',
+   d:'臉部埋線 $19,999/6條，加購 $3,333/條；買2組贈肉毒拉提一次（上限50U）'},
+  {b:'原綺',a:'肉毒吃到飽（限沈醫師）',s:'2025-12-02',e:'2026-02-28',c:'#fcd34d',gid:'gb-yq-bx',actKey:'肉毒吃到飽',
+   d:'肉毒小臉打到飽 $5,999（60U）｜肉毒4區除皺打到飽 $5,999'},
+  {b:'原綺',a:'過年刮刮卡',s:'2026-01-05',e:'2026-02-28',c:'#f59e0b',gid:'gb-yq-ny',actKey:'過年刮刮卡',
+   d:'單次滿$30,000贈3,000發童顏V臉 或 水光針一堂＋VIP卡尊榮禮盒（集點刮刮卡活動）'},
+  {b:'原綺',a:'無雙電波首波',s:'2026-02-02',e:'2026-02-28',c:'#d97706',gid:'gb-yq-sp',actKey:'無雙電波首波',
+   d:'臉部、眼周 $100/發（不限發數）｜300發贈肉毒拉提/除皺二區｜600發贈音波100發｜1000發贈肉毒+音波200發'},
+  {b:'原綺',a:'無雙電波第二波',s:'2026-03-02',e:'2026-03-31',c:'#b45309',gid:'gb-yq-sp',actKey:'無雙電波第二波',
+   d:'臉部、眼周 $100/發｜300發贈音波100發｜600發贈音波300發＋PRP一管｜1000發贈肉毒拉提+音波500發'},
+  {b:'原綺',a:'全新價目/VIP制度',s:'2026-03-15',e:'2026-12-31',c:'#94a3b8',gid:null,
+   d:'2026/3/15 起全面更新診所價目與會員 VIP 制度'},
+  {b:'原綺',a:'母親節主方案',s:'2026-04-15',e:'2026-05-20',c:'#ec4899',gid:'gb-yq-mn',
+   d:'新客｜基礎雙波組 $11,998 ／ 電波升級組 $43,998 ／ 音波升級組 $35,998　＊單次滿$30,000贈3,000發童顏或水光針＋VIP卡尊榮禮盒',
+   subs:[
+    {a:'滿額贈',       gid:'gb-yq-mn',actKey:'新客滿額贈',  d:'單次滿$30,000贈3,000發童顏或水光針＋VIP卡尊榮禮盒'},
+    {a:'基礎雙波組',   gid:'gb-yq-mn',actKey:'基礎雙波組',  d:'新客基礎雙波組 $11,998'},
+    {a:'電波升級組',   gid:'gb-yq-mn',actKey:'電波升級組',  d:'基礎雙波組＋400發超玩美電波 $32,000（共600發）　合計 $43,998'},
+    {a:'音波升級組',   gid:'gb-yq-mn',actKey:'音波升級組',  d:'基礎雙波組＋400發音波 $24,000（共600發）　合計 $35,998'},
+    {a:'無雙電波',     gid:'gb-yq-mn',actKey:'無雙電波組',  d:'100發 $10,000 ／ 300發 $30,000（贈3,000發童顏或水光針＋尊榮禮盒）／ 600發 $60,000（除皺2區）／ 1000發 $100,000'},
+    {a:'無雙加購（台中）',gid:'gb-yq-mn',actKey:'無雙加購', d:'購超玩美電波者可加購無雙電波：300發超玩美$25,200＋加購300發無雙$28,500＝$53,700 ／ 100發無雙$9,500'},
+    {a:'拉提A',        gid:'gb-yq-mn',actKey:'拉提A',       d:'埋線6條＋外三點1組＋除皺2區 $46,998'},
+    {a:'拉提B',        gid:'gb-yq-mn',actKey:'拉提B',       d:'無雙臉部300發＋音波300發＋沛蓮絲M劑型1支 $69,999'},
+    {a:'加碼（台中）', gid:'gb-yq-a',actKey:'熊貓針',    d:'熊貓針1cc＋瑞斯朗玻尿酸1cc $18,888（台中丁醫師診｜限新客｜限購一組）'},
+    {a:'加碼',         gid:'gb-yq-a',actKey:'外三點升級',        d:'外三點拉提升級喬雅登方案 $48,000，贈肉毒拉提40U（不限組數，贈品一次）'},
+   ]},
+  {b:'原綺',a:'孫淑媚套餐',s:'2026-05-28',e:'2026-06-30',c:'#c026d3',gid:'gb-yq-sm',actKey:'孫淑媚套餐',
+   d:'肉毒小臉40U ／ 海芙音波200發 ／ 超玩美電波100發（限購一組，不參與任何折扣）'},
+  {b:'原綺',a:'台中限定1+1',s:'2026-06-18',e:'2026-07-18',c:'#7c3aed',gid:'gb-yq-tc11',actKey:'台中限定1+1',
+   d:'仙女玻尿酸1cc＋熊貓針1cc $18,799（台中限定｜新客限定｜不能加購體驗價）'},
+  {b:'原綺',a:'再生針',s:'2026-07-08',e:'2026-12-31',c:'#0891b2',
+   d:'0.5cc $8,999 ／ 1.5cc $25,000 ／ 4.5cc $60,000'},
+  {b:'原綺',a:'無雙電波限時',s:'2026-07-17',e:'2026-12-31',c:'#d97706',gid:'gb-yq-ws',actKey:'無雙電波限時',
+   d:'200發$18,888｜後續每100發$9,000｜600發$54,888（肉毒40u/除皺三區/皮秒蜂巢三選一）｜1000發$90,888 升級Alpha探頭（音波200發/肉毒一瓶二選一）｜★Alpha探頭加購$100/發'},
+  {b:'原綺',a:'女醫師暖心企劃',s:'2026-08-01',e:'2026-08-31',c:'#db2777',gid:'gb-yq-wnhx',actKey:'女醫師暖心企劃',
+   d:'女醫師暖心企劃 $19,999'},
+  {b:'原綺',a:'週年慶',s:'2026-08-31',e:'2026-10-31',c:'#f59e0b',gid:'gb-yq-zy',actKey:'週年慶',
+   d:'電音波專區$19,999｜A+B$15,000｜人中拉提x立體唇$29,999｜升級版外三點拉提$48,000｜6C眉弓亮眼$29,999｜點線面拉提$33,999'},
+  {b:'原綺',a:'雙11活動',s:'2026-11-01',e:'2026-11-30',c:'#ec4899',gid:'gb-yq-yq11',
+   d:'皮秒A $3,999（蜂巢皮秒＋P4 1盒）｜皮秒B $4,999（＋無針水光）｜皮秒療程套組 $15,000（任選五堂＋P4 4盒）'},
+  // ── 原渥 ─────────────────────────────────────────────────────────────────
+  {b:'原渥',a:'過年活動',s:'2026-01-05',e:'2026-02-28',c:'#3b82f6',gid:'gb-rh-ny',actKey:'過年刮刮卡',
+   d:'滿16,888即贈1,688折價券 ／ 滿3,600即贈刮刮卡 ／ 16,888馬年福袋大禮包'},
+  {b:'原渥',a:'微分子爆水奇蹟',s:'2026-01-08',e:'2026-02-14',c:'#60a5fa',gid:'gb-rh-mf',actKey:'微分子爆水奇蹟1999',
+   d:'微分子爆水奇蹟護理 $1,999（AI肌膚檢測＋無針水光＋液態超皮秒＋超導導入＋大馬士革玫瑰保濕敷膜）'},
+  {b:'原渥',a:'童顏V臉限時加碼',s:'2026-01-14',e:'2026-02-14',c:'#818cf8',gid:'gb-rh-tc',actKey:'童顏V臉限時加碼',
+   d:'童顏V臉8,000發贈美白霜 $5,999（限300組）'},
+  {b:'原渥',a:'3月女神節',s:'2026-03-01',e:'2026-03-31',c:'#f43f5e',gid:'gb-rh-gs',actKey:'3月女神節',
+   d:'體雕2部位＋纖萃一盒 $3,999'},
+  {b:'原渥',a:'全新價目/VIP制度',s:'2026-04-01',e:'2026-12-31',c:'#94a3b8',gid:null,
+   d:'2026/4/1 起全面更新診所價目與會員 VIP 制度'},
+  {b:'原渥',a:'母親節活動',s:'2026-04-15',e:'2026-05-20',c:'#3b82f6',gid:'gb-rh-mn',
+   d:'童顏V臉15,000發＋P4 $21,999 ／ 無針水光8堂 $14,999 ／ 美胸4堂 $19,999 ／ 肌肉管理4堂 $8,888　＊單次滿$30,000贈3,000發童顏或水光針＋VIP卡尊榮禮盒'},
+  {b:'原渥',a:'母親節無針水光加碼',s:'2026-05-14',e:'2026-06-30',c:'#0ea5e9',gid:'gb-w',
+   d:'水光$999（限購一次）／ 5堂$9,999贈P4*1 ／ 10堂$19,999贈P4*2＋面膜擇一 ／ 20堂$39,999贈P4*3＋防曬霜＋慕斯＋面膜＋修復精萃'},
+  {b:'原渥',a:'母親節童顏V臉加碼',s:'2026-05-14',e:'2026-06-30',c:'#8b5cf6',gid:'gb-t',
+   d:'8,000發$6,000（限購一次）／ 12,000+6,000發$24,000贈P4*1＋面膜 ／ 24,000+18,000發$48,000贈P4*2＋防曬霜30ml'},
+  {b:'原渥',a:'夏日限定',s:'2026-06-23',e:'2026-07-31',c:'#f97316',gid:'gb-s',
+   d:'體雕4堂＋肩4堂＋P4*1盒 $15,500 ／ 體雕4堂＋胸4堂＋P4*1盒 $17,400'},
+  {b:'原渥',a:'截圖送禮物',s:'2026-07-08',e:'2026-12-31',c:'#0284c7',gid:'gb-tg',
+   d:'憑Threads預約並於體驗後購買課程或產品贈保濕面膜一片'},
+  {b:'原渥',a:'新客來店禮',s:'2026-07-21',e:'2026-12-31',c:'#f97316',gid:null,
+   d:'保濕面膜*2片＋HAN透明化妝包（新客限定）'},
+  {b:'原渥',a:'舊客來店禮',s:'2026-07-22',e:'2026-07-31',c:'#f59e0b',gid:null,
+   d:'保濕面膜*2片（舊客限定）'},
+  {b:'原渥',a:'超肌因水拉提',s:'2026-07-24',e:'2026-08-31',c:'#0ea5e9',gid:'gb-sjys',
+   d:'童顏3000發＋無針水光 $4,499　限未體驗過童顏無針新客'},
+  {b:'原渥',a:'腹臀雙C線精雕',s:'2026-07-24',e:'2026-08-31',c:'#8b5cf6',gid:'gb-fhjd',
+   d:'體雕（腹/馬鞍）、肌肉管理不限部位任選4堂 $7,999'},
+  {b:'原渥',a:'法式珍珠光美背',s:'2026-08-07',e:'2026-09-30',c:'#db2777',gid:'gb-fzmb',actKey:'法式珍珠光美背',
+   d:'小香肩＋液態皮秒＋手臂 $2,499'},
+  {b:'原渥',a:'週年慶',s:'2026-09-01',e:'2026-10-31',c:'#f59e0b',gid:'gb-zy_rw',actKey:'週年慶',
+   d:'綺肌養護·全臉升級$19,999｜美容九宮格 單格$2,000｜三格$4,999｜六格$9,000'},
+  {b:'原渥',a:'課程滿額贈',s:'2026-09-01',e:'2026-10-31',c:'#10b981',gid:'gb-cls',actKey:'課程滿額贈',
+   d:'課程消費滿$15,000贈沐浴露｜滿$35,000贈臉部超皮秒煥膚+童顏2000發（或無針水光*2堂）'},
+  {b:'原渥',a:'雙11活動',s:'2026-11-01',e:'2026-11-30',c:'#3b82f6',gid:'gb-rw11',
+   d:'美胸A $1,999｜童顏B $4,999｜雙拼A/B/C $9,999｜雙11大禮包 $11,111（原渥舊客限定）'},
+  {b:'原渥',a:'黃仁勳回宮禮',s:'2026-11-24',e:'2026-11-24',c:'#8b5cf6',gid:'gb-hrgll',
+   d:'11/24預約完成不改期不取消，贈極萃皙P4一盒或液態超皮秒'},
+  // ── 產品 ─────────────────────────────────────────────────────────────────
+  {b:'門市產品',a:'女神節-產品',s:'2026-03-01',e:'2026-03-31',c:'#10b981',gid:'gb-pd-hist-gs_prod',actKey:'極萃皙任選6盒',
+   d:'極萃皙任選6盒 $6,666 ／ 產品加購-面膜$800 ／ 產品加購-纖萃加購$990'},
+  {b:'門市產品',a:'全新價目/VIP制度',s:'2026-04-01',e:'2026-12-31',c:'#94a3b8',gid:null,
+   d:'2026/4/1 起全面更新價目'},
+  {b:'門市產品',a:'母親節方案',s:'2026-04-15',e:'2026-05-20',c:'#10b981',gid:'gb-pd-hist-mn_prod',actKey:'極萃皙P4',
+   d:'極萃皙P4：5盒$4,999 ／ 10贈2 $9,999 ／ 㮀HAN任選5樣$3,999 ／ 玻色因膠原精華12入$3,999'},
+  {b:'門市產品',a:'母親節加碼極萃皙',s:'2026-05-14',e:'2026-06-30',c:'#059669',gid:'gb-pd-px',
+   d:'極萃全系列任選4樣 $3,999，贈帆布袋＋沐浴露'},
+  {b:'門市產品',a:'產品加碼',s:'2026-07-08',e:'2026-08-31',c:'#10b981',gid:'gb-pd-pb',
+   d:'全產品滿$3,999 贈慕夜森林沐浴露（可累贈）'},
+  {b:'門市產品',a:'夏日面膜季',s:'2026-07-22',e:'2026-08-31',c:'#34d399',gid:'gb-pd-fm',
+   d:'面膜任選買三贈一'},
+  {b:'門市產品',a:'週年慶',s:'2026-09-01',e:'2026-10-31',c:'#f59e0b',gid:'gb-pd-zy_pd',actKey:'週年慶',
+   d:'P4+三代膠囊+膠原蛋白$1,999｜P4三盒$2,099｜P4六盒$3,999｜極萃加購$699｜HAN加購$599'},
+  {b:'門市產品',a:'週年慶產品滿額贈',s:'2026-09-01',e:'2026-10-31',c:'#10b981',gid:'gb-pd-pd_cls',actKey:'週年慶產品滿額贈',
+   d:'產品消費滿$4,000贈沐浴露｜滿$5,000贈肌肉管理一堂'},
+  {b:'門市產品',a:'雙11活動',s:'2026-11-01',e:'2026-11-30',c:'#10b981',gid:'gb-pd-s11_pd',
+   d:'極萃晢、極HAN 全品項 同品項買二送一'},
+  // ── 線上通路 ──────────────────────────────────────────────────────────────
+  {b:'線上通路',a:'618活動',s:'2026-06-12',e:'2026-06-20',c:'#059669',gid:'gb-ol618',
+   d:'618活動'},
+  {b:'線上通路',a:'七月夏日優惠',s:'2026-07-01',e:'2026-07-31',c:'#059669',gid:'gb-olsummer',
+   d:'七月夏日優惠'},
+  {b:'線上通路',a:'產品加碼',s:'2026-07-08',e:'2026-08-31',c:'#059669',gid:'gb-pb',
+   d:'全產品滿$3,999 贈慕夜森林沐浴露（可累贈）'},
+  {b:'線上通路',a:'夏日面膜季',s:'2026-07-22',e:'2026-08-31',c:'#10b981',gid:'gb-fm',
+   d:'面膜任選買三贈一'},
+  {b:'線上通路',a:'雙11活動',s:'2026-11-01',e:'2026-11-30',c:'#059669',gid:'gb-s11',
+   d:'極萃晢｜珍波野膠囊買一送一｜其他品項買二送一（贈同品項）｜極HAN全品項89折'},
+];
+
+// ─── Tab switching ────────────────────────────────────────────────────────────
+function switchTab(tab){
+  document.getElementById('tab-stats').style.display=tab==='stats'?'':'none';
+  document.getElementById('tab-timeline').style.display=tab==='timeline'?'':'none';
+  const sb=document.getElementById('stats-bar');
+  if(sb)sb.style.display=tab==='stats'?'':'none';
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  // Hide back-bar when manually switching (not from a jump)
+  if(tab==='timeline'){buildTimeline();document.getElementById('timeline-back').classList.remove('show');}
+}
+
+// ─── Build Gantt timeline ─────────────────────────────────────────────────────
+// ─── Google Sheets → Gantt auto-update ───────────────────────────────────────
+const GS_CSV_URL='https://docs.google.com/spreadsheets/d/1_Yo9nLhdpCbQlmcEN-uorLJnLL9vV_foOIQaI9lROkg/export?format=csv&gid=1644518075';
+const LS_KEY='gantt_cache_v4';  // bump version to clear stale cache
+const LS_DATE_KEY='gantt_cache_date_v4';
+const BRAND_DEFAULT_COLOR={'原綺':'#ec4899','原渥':'#3b82f6','門市產品':'#10b981','線上通路':'#059669'};
+function _parseGanttCSV(csv){
+  // ── RFC-4180 compliant CSV parser: handles \r\n, multi-line quoted fields ──
+  function parseCsvToRows(text){
+    const rows=[];let row=[];let cur='';let inQ=false;
+    for(let i=0;i<text.length;i++){
+      const ch=text[i];
+      if(inQ){
+        if(ch==='"'){
+          if(i+1<text.length&&text[i+1]==='"'){cur+='"';i++;}  // escaped ""
+          else inQ=false;
+        } else cur+=ch;
+      } else {
+        if(ch==='"'){inQ=true;}
+        else if(ch===','){row.push(cur.trim());cur='';}
+        else if(ch==='\r'||ch==='\n'){
+          if(ch==='\r'&&i+1<text.length&&text[i+1]==='\n')i++;
+          row.push(cur.trim());cur='';
+          if(row.length&&row.some(f=>f!=='')){rows.push(row);}
+          row=[];
+        } else cur+=ch;
+      }
+    }
+    if(cur!==''||row.length){row.push(cur.trim());if(row.some(f=>f!==''))rows.push(row);}
+    return rows;
+  }
+  const allRows=parseCsvToRows(csv);
+  if(allRows.length<2)return null;
+
+  // ── Find header row (scan first 5 rows for one containing 品牌 or 活動) ──
+  const MONTH_HDRS=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  let hdrIdx=0;
+  let headers=allRows[0];
+  for(let ri=0;ri<Math.min(5,allRows.length);ri++){
+    const r=allRows[ri];
+    if(r.some(h=>['品牌','brand','活動名稱','活動','name'].includes(h))||r.some(h=>MONTH_HDRS.includes(h))){
+      headers=r;hdrIdx=ri;break;
+    }
+  }
+
+  const monthCols=MONTH_HDRS.map(m=>headers.indexOf(m));
+  const hasMonthCols=monthCols.some(c=>c>=0);
+  // ── Flexible column detection ──
+  const iB=headers.findIndex(h=>['品牌','brand','Brand'].includes(h));
+  const iA=headers.findIndex(h=>['活動名稱','活動名称','活動','name','Name','活動/課程'].includes(h));
+  const iD=headers.findIndex(h=>['內容','說明','備註','描述','description','說明/備註'].includes(h));
+  if(iB<0||iA<0){
+    console.warn('Gantt CSV: 找不到品牌或活動名稱欄，headers=',headers);
+    return null;
+  }
+
+  // ── Parse short date "25/12/1"→"2025-12-01", "5/28"→"2026-05-28" ──
+  const pd=s=>{
+    s=(s||'').replace(/["'＊\s]/g,'').trim();
+    if(!s)return null;
+    const p=s.split('/');
+    if(p.length===3){let y=parseInt(p[0]);if(y<100)y+=2000;const m=parseInt(p[1]),d=parseInt(p[2]);if(isNaN(y)||isNaN(m)||isNaN(d))return null;return`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+    if(p.length===2){const m=parseInt(p[0]),d=parseInt(p[1]);if(isNaN(m)||isNaN(d))return null;return`2026-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+    return null;
+  };
+  // ── Parse date-range cell "1/5-2/28", "25/12/1-26/2/28", "4/1起" ──
+  const parseDateCell=cell=>{
+    cell=(cell||'').replace(/["']/g,'').trim();
+    if(!cell)return null;
+    if(cell.endsWith('起')){const s=pd(cell.slice(0,-1));return s?{s,e:'2026-12-31'}:null;}
+    // Find the dash between two slash-containing date tokens
+    // e.g. "25/12/1-26/2/28" → split at '-' giving ["25/12/1","26/2/28"]
+    // e.g. "3/1-3/31" → ["3/1","3/31"]
+    const parts=cell.split('-');
+    if(parts.length<2)return null;
+    const s=pd(parts[0]);
+    const e=pd(parts.slice(1).join('-'));
+    return(s&&e)?{s,e}:null;
+  };
+
+  const result=[];
+  let lastBrand='';let lastAct='';
+  for(let r=hdrIdx+1;r<allRows.length;r++){
+    const row=allRows[r];
+    const rawBrand=(row[iB]||'').trim();
+    const rawAct=(row[iA]||'').trim();
+    const brand=rawBrand||lastBrand;
+    if(rawBrand)lastBrand=rawBrand;
+    if(!lastBrand)continue;
+    const act=rawAct||lastAct;
+    if(rawAct)lastAct=rawAct;
+    if(!act)continue;
+    const desc=iD>=0?(row[iD]||'').trim():'';
+    const color=BRAND_DEFAULT_COLOR[lastBrand]||'#6366f1';
+    if(hasMonthCols){
+      for(let mi=0;mi<MONTH_HDRS.length;mi++){
+        const ci=monthCols[mi];
+        if(ci<0||ci>=row.length)continue;
+        const cell=(row[ci]||'').trim();
+        if(!cell)continue;
+        const range=parseDateCell(cell);
+        if(!range)continue;
+        result.push({b:lastBrand,a:act,s:range.s,e:range.e,c:color,d:desc,gid:null,actKey:null});
+      }
+    } else {
+      const iS=headers.findIndex(h=>['開始日期','開始','start','Start'].includes(h));
+      const iE=headers.findIndex(h=>['結束日期','結束','end','End'].includes(h));
+      if(iS<0||iE<0)continue;
+      const s=(row[iS]||'').replace(/\//g,'-').trim();
+      const e=(row[iE]||'').replace(/\//g,'-').trim();
+      if(!s||!e)continue;
+      result.push({b:lastBrand,a:act,s,e,c:color,d:desc,gid:null,actKey:null});
+    }
+  }
+  console.log('Gantt CSV parsed:',result.length,'activities. Sample:',(result[0]||{}).a,'headers:',headers.slice(0,6));
+  return result.length?result:null;
+}
+async function _fetchGanttData(){
+  // Clear old cache versions to avoid stale/corrupt data
+  ['gantt_cache','gantt_cache_date','gantt_cache_v2','gantt_cache_date_v2',
+   'gantt_cache_v3','gantt_cache_date_v3'].forEach(k=>localStorage.removeItem(k));
+  const today=new Date().toISOString().slice(0,10);
+  const cached=localStorage.getItem(LS_KEY);
+  const cachedDate=localStorage.getItem(LS_DATE_KEY);
+  if(cached&&cachedDate===today){
+    try{
+      const d=JSON.parse(cached);
+      // Validate: reject if any activity name looks like a raw CSV row (contains commas)
+      if(d&&d.length&&d.every(r=>r.a&&!r.a.includes(','))){
+        console.log('Gantt: using cached data ('+d.length+' rows)');return d;
+      }
+      console.warn('Gantt: cached data looks corrupt, re-fetching');
+      localStorage.removeItem(LS_KEY);
+    }catch(e){}
+  }
+  try{
+    const resp=await fetch(GS_CSV_URL,{cache:'no-cache'});
+    if(!resp.ok)throw new Error('HTTP '+resp.status);
+    const csv=await resp.text();
+    const parsed=_parseGanttCSV(csv);
+    if(parsed&&parsed.every(r=>r.a&&!r.a.includes(','))){
+      localStorage.setItem(LS_KEY,JSON.stringify(parsed));
+      localStorage.setItem(LS_DATE_KEY,today);
+      console.log('Gantt: fetched '+parsed.length+' rows from Google Sheets');
+      return parsed;
+    }
+    if(parsed)console.warn('Gantt: parsed data has comma-in-names, discarding. Check GS column headers.');
+  }catch(err){console.warn('Gantt fetch failed:',err.message);}
+  return null;
+}
+// ── Build gid/actKey/subs lookup from hardcoded TIMELINE (before GS overrides it) ──
+// Key = activity name (trimmed). Used to restore stats buttons after GS fetch.
+// ── Build brand-aware gid map from hardcoded TIMELINE ────────────────────────
+const _GID_MAP_BY_BRAND=(()=>{
+  const bm={};
+  TIMELINE.forEach(t=>{
+    if(!bm[t.b])bm[t.b]=[];
+    if(t.gid||t.subs)bm[t.b].push({k:t.a,v:{gid:t.gid||null,actKey:t.actKey||null,subs:t.subs||null}});
+  });
+  return bm;
+})();
+
+// Manual overrides for GS names that differ from hardcoded TIMELINE names
+// [brand, normalized_gs_name, {gid, actKey}]
+const _GID_OVERRIDES=[
+  ['原綺','埋線贈肉毒方案限劉醫生', {gid:'gb-yq-el',actKey:'埋線方案'}],
+  ['原綺','埋線贈肉毒方案限劉醫師', {gid:'gb-yq-el',actKey:'埋線方案'}],
+  ['原綺','肉毒吃到飽限沈醫師',     {gid:'gb-yq-bx',actKey:'肉毒吃到飽'}],
+  ['原綺','肉毒吃到飽限沈醫生',     {gid:'gb-yq-bx',actKey:'肉毒吃到飽'}],
+  ['原綺','過年活動',               {gid:'gb-yq-ny',actKey:'過年刮刮卡'}],
+  ['原綺','母親節',                 {gid:'gb-yq-mn',actKey:'母親節'}],
+  ['原綺','母親節無雙',             {gid:'gb-yq-mn',actKey:'無雙電波組'}],
+  ['原綺','母親節無雙台中限定加購', {gid:'gb-yq-mn',actKey:'無雙加購'}],
+  ['原綺','母親節拉提',             {gid:'gb-yq-mn',actKey:'拉提A'}],
+  ['原綺','母親節加碼台中限定',     {gid:'gb-yq-a', actKey:'熊貓針'}],
+  ['原綺','母親節加碼',             {gid:'gb-yq-a', actKey:'外三點升級'}],
+  ['原渥','限時加碼',               {gid:'gb-rh-tc',actKey:'童顏V臉限時加碼'}],
+  ['原渥','女神節',                 {gid:'gb-rh-gs',actKey:'3月女神節'}],
+  ['原渥','母親節',                 {gid:'gb-rh-mn',actKey:'母親節'}],
+  ['原渥','母親節無針水光加碼',     {gid:'gb-w',    actKey:'母親節無針水光加碼'}],
+  ['原渥','母親節童顏加碼',         {gid:'gb-t',    actKey:'母親節童顏V臉加碼'}],
+  ['門市產品','女神節',                 {gid:'gb-pd-hist-gs_prod',actKey:'極萃皙任選6盒'}],
+  ['門市產品','母親節',                 {gid:'gb-pd-hist-mn_prod',actKey:'極萃皙P4'}],
+  ['門市產品','母親節加碼',             {gid:'gb-pd-px',actKey:'母親節加碼極萃皙'}],
+];
+
+// Normalize: strip spaces, full-width parens, brackets, lowercased
+function _norm(s){return(s||'').trim().replace(/\s+/g,'').replace(/[（）()【】「」]/g,'');}
+
+// Brand-aware lookup: overrides → exact normalized → best prefix (3+ chars)
+function _lookupGid(name,brand){
+  const n=_norm(name);if(!n)return null;
+  // 1. Manual overrides (brand-specific)
+  for(const[b,k,v]of _GID_OVERRIDES){if(b===brand&&_norm(k)===n)return v;}
+  // 2. Hardcoded TIMELINE entries for this brand
+  const bList=_GID_MAP_BY_BRAND[brand]||[];
+  for(const{k,v}of bList){if(_norm(k)===n)return v;}
+  // 3. Best prefix match (longest match wins; tiebreak: prefer similar length)
+  let best=null,bestScore=-1;
+  for(const{k,v}of bList){
+    const kn=_norm(k);const minLen=Math.min(kn.length,n.length);
+    let ml=0;for(let i=0;i<minLen;i++){if(kn[i]===n[i])ml++;else break;}
+    if(ml>=3){const sc=ml-Math.abs(kn.length-n.length)*0.4;if(sc>bestScore){best=v;bestScore=sc;}}
+  }
+  return best;
+}
+
+// Trigger fetch on page load; if successful, override TIMELINE and clear built flag
+(async()=>{
+  const fresh=await _fetchGanttData();
+  if(fresh){
+    TIMELINE.length=0;
+    fresh.forEach(r=>{
+      const meta=_lookupGid(r.a,r.b);  // brand-aware lookup
+      if(meta){
+        if(meta.gid)r.gid=meta.gid;
+        if(meta.actKey)r.actKey=meta.actKey;
+        if(meta.subs)r.subs=meta.subs;
+      }
+      TIMELINE.push(r);
+    });
+    const gc=document.getElementById('gantt-container');
+    if(gc)gc._built=false;
+    console.log('Gantt TIMELINE updated from Sheets ('+TIMELINE.length+' rows, gids merged)');
+  }
+})();
+
+function buildTimeline(){
+  const gc=document.getElementById('gantt-container');
+  if(gc._built)return;
+
+  // ── date helpers ────────────────────────────────────────────────────────────
+  const REF=new Date('2025-12-01T00:00:00');
+  const DISP=new Date('2026-12-01T00:00:00');
+  const totalMs=DISP-REF;
+  const pct=ds=>((new Date(ds+'T00:00:00')-REF)/totalMs*100);
+  const barSpan=(s,e)=>{
+    const ongoing=e>='2026-12-31';
+    const effE=ongoing?'2026-11-01':e;
+    const l=Math.max(0,pct(s));
+    const r=Math.min(100,pct(effE));
+    return{l,w:Math.max(.3,r-l),ongoing};
+  };
+  // Format YYYY-MM-DD → short display (e.g. 25/12/1 or 4/15)
+  const fd=ds=>{const[y,m,d]=ds.split('-');return(y==='2025'?'25/':'')+parseInt(m)+'/'+parseInt(d);};
+  const fRange=(s,e,ongoing)=>ongoing?fd(s)+'起':fd(s)+'–'+fd(e);
+
+  const MONTH_DEFS=[
+    {d:'2025-12-01',yr:'2025',mo:'12月'},
+    {d:'2026-01-01',yr:'',mo:'1月'},
+    {d:'2026-02-01',yr:'',mo:'2月'},
+    {d:'2026-03-01',yr:'',mo:'3月'},
+    {d:'2026-04-01',yr:'',mo:'4月'},
+    {d:'2026-05-01',yr:'',mo:'5月'},
+    {d:'2026-06-01',yr:'',mo:'6月'},
+    {d:'2026-07-01',yr:'',mo:'7月'},
+    {d:'2026-08-01',yr:'',mo:'8月'},
+    {d:'2026-09-01',yr:'',mo:'9月'},
+    {d:'2026-10-01',yr:'',mo:'10月'},
+    {d:'2026-11-01',yr:'',mo:'11月'},
+  ];
+
+  const BRAND_CFG={
+    '原綺':{pill:'#ec4899',hdr:'linear-gradient(135deg,#fdf2f8,#fce7f3)',border:'#f9a8d4',nameBg:'#fdf2f8'},
+    '原渥':{pill:'#2563eb',hdr:'linear-gradient(135deg,#eff6ff,#dbeafe)',border:'#93c5fd',nameBg:'#eff6ff'},
+    '門市產品':{pill:'#059669',hdr:'linear-gradient(135deg,#f0fdf4,#dcfce7)',border:'#6ee7b7',nameBg:'#f0fdf4'},
+    '線上通路':{pill:'#6366f1',hdr:'linear-gradient(135deg,#f5f3ff,#ede9fe)',border:'#c4b5fd',nameBg:'#f5f3ff'},
+  };
+
+  // ── today line ──────────────────────────────────────────────────────────────
+  const today=new Date();
+  const todayPct=((today-REF)/totalMs*100);
+  const showToday=todayPct>=0&&todayPct<=100;
+  const todayHtml=showToday
+    ?'<div class="gantt-today" style="left:'+todayPct.toFixed(2)+'%"><div class="gantt-today-lbl">今</div></div>':'';
+
+  // ── shared vertical grid lines ───────────────────────────────────────────────
+  const vlines=MONTH_DEFS.slice(1).map(m=>
+    '<div class="gantt-vline" style="left:'+pct(m.d).toFixed(2)+'%"></div>'
+  ).join('');
+  const vlinesFull=vlines+todayHtml;
+
+  // ── month header ticks ───────────────────────────────────────────────────────
+  const monthTicksHtml=MONTH_DEFS.map((m,mi)=>{
+    const nextD=mi<MONTH_DEFS.length-1?MONTH_DEFS[mi+1].d:'2026-12-01';
+    const l=((pct(m.d)+pct(nextD))/2).toFixed(2);
+    return'<div class="gantt-month-tick" style="left:'+l+'%;transform:translateX(-50%);text-align:center">'
+      +(m.yr?'<span class="yr">'+m.yr+'</span>':'')
+      +'<span class="mo">'+m.mo+'</span></div>';
+  }).join('');
+
+  // ── legend ───────────────────────────────────────────────────────────────────
+  const legendItems=[
+    {c:'#ec4899',label:'原綺活動'},{c:'#3b82f6',label:'原渥活動'},{c:'#10b981',label:'產品活動'},
+    {c:'#94a3b8',label:'制度/價目（持續中）'},
+    ...(showToday?[{line:true,label:'今天'}]:[]),
+  ];
+  const legendHtml=legendItems.map(l=>l.line
+    ?'<div class="gantt-legend-item"><div style="width:2px;height:14px;background:#ef4444;border-radius:1px"></div><span>'+l.label+'</span></div>'
+    :'<div class="gantt-legend-item"><div class="gantt-legend-dot" style="background:'+l.c+'"></div><span>'+l.label+'</span></div>'
+  ).join('');
+
+  // ── build all rows ───────────────────────────────────────────────────────────
+  let rowsHtml='';
+  TIMELINE.forEach((act,idx)=>{
+    const{l,w,ongoing}=barSpan(act.s,act.e);
+    const lf=l.toFixed(2),wf=w.toFixed(2);
+    const dateStr=fRange(act.s,act.e,ongoing);
+    const cfg=BRAND_CFG[act.b]||{pill:'#6366f1',hdr:'#f5f7fa',border:'#e2e8f0',nameBg:'#f5f7fa'};
+
+    // Brand divider before first row of each brand
+    if(idx===0||TIMELINE[idx-1].b!==act.b){
+      rowsHtml+=
+        '<div class="gantt-brand-hdr" data-brand="'+act.b+'" style="background:'+cfg.hdr+';border-color:'+cfg.border+'">'
+        +'<div class="gantt-brand-hdr-name" style="background:'+cfg.nameBg+'">'
+        +'<span class="gantt-brand-pill" style="background:'+cfg.pill+'">'+act.b+'</span></div>'
+        +'<div class="gantt-brand-hdr-bar" style="position:relative;height:34px">'+vlines+'</div>'
+        +'</div>';
+    }
+
+    // Bar inner content — name + date when wide, date only when medium, arrow when narrow
+    let barInner='';
+    if(w>16){
+      barInner='<span class="gantt-bar-name">'+act.a+'</span>'
+        +'<span class="gantt-bar-date">'+dateStr+'</span>';
+    } else if(w>5){
+      barInner='<span class="gantt-bar-date">'+dateStr+'</span>';
+    }
+    if(ongoing) barInner+='<span class="gantt-ongoing-arrow">→</span>';
+
+    // Jump-to-stats button (only for activities with a stats link, and no subs)
+    const jumpBtn=act.gid&&!(act.subs&&act.subs.length)
+      ?'<button class="gantt-jump-btn" onclick="event.stopPropagation();_gjump(\''+act.gid+'\',\''+act.a+'\','+(act.actKey?'\''+act.actKey+'\'':'null')+')">查看成效</button>':'';
+
+    // Sub-plan list HTML (for parent entries)
+    let subsHtml='';
+    if(act.subs&&act.subs.length){
+      subsHtml='<div class="gantt-sub-list">';
+      act.subs.forEach(function(sub){
+        const subJumpBtn=sub.gid
+          ?'<button class="gantt-jump-btn" onclick="event.stopPropagation();_gjump(\''+sub.gid+'\',\''+sub.a+'\','+(sub.actKey?'\''+sub.actKey+'\'':'null')+')">查看成效</button>':'';
+        subsHtml+='<div class="gantt-sub-row">'
+          +'<span class="gantt-sub-name">'+sub.a+'</span>'
+          +subJumpBtn
+          +(sub.d?'<span class="gantt-sub-desc">'+sub.d+'</span>':'')
+          +'</div>';
+      });
+      subsHtml+='</div>';
+    }
+
+    // Activity row
+    const hasSubs=!!(act.subs&&act.subs.length);
+    rowsHtml+=
+      '<div class="gantt-row" data-brand="'+act.b+'">'
+      +'<div class="gantt-row-name" title="'+act.a+'" onclick="_gtoggle('+idx+')">'
+      +'<span class="gantt-expand-icon" id="gchev-'+idx+'">'+(hasSubs?'▸ 展開':'▸')+'</span>'
+      +'<span class="gantt-name-text">'+act.a+'</span>'
+      +jumpBtn
+      +'</div>'
+      +'<div class="gantt-row-bar" style="cursor:default">'
+      +vlinesFull
+      +'<div class="gantt-bar'+(ongoing?' ongoing':'')+'" style="left:'+lf+'%;width:'+wf+'%;background:'+act.c+'">'+barInner+'</div>'
+      +'</div>'
+      +'</div>'
+      +'<div class="gantt-detail-row" data-brand="'+act.b+'" id="gdet-'+idx+'" style="display:none">'
+      +(act.d?'<div class="gantt-detail-desc">📋 '+act.d+'</div>':'')
+      +subsHtml
+      +'</div>';
+  });
+
+  gc.innerHTML=
+    '<div class="gantt-title">📅 全品牌活動走期</div>'
+    +'<div class="gantt-subtitle" id="gantt-subtitle-lbl">資料來源：Google Sheets（每日自動更新）　點擊活動名稱展開細項，點擊時間軸跳轉至成效數據</div>'
+    +'<div class="gantt-brand-filter">'
+    +'<span class="gantt-brand-filter-label">篩選：</span>'
+    +'<button class="gbf-btn active" data-brand="all" onclick="_filterTimeline(\'all\')">全部活動</button>'
+    +'<button class="gbf-btn" data-brand="原綺" onclick="_filterTimeline(\'原綺\')">原綺</button>'
+    +'<button class="gbf-btn" data-brand="原渥" onclick="_filterTimeline(\'原渥\')">原渥</button>'
+    +'<button class="gbf-btn" data-brand="門市產品" onclick="_filterTimeline(\'門市產品\')">門市產品</button>'
+    +'<button class="gbf-btn" data-brand="線上通路" onclick="_filterTimeline(\'線上通路\')">線上通路</button>'
+    +'</div>'
+    +'<div class="gantt-legend">'+legendHtml+'</div>'
+    +'<div class="gantt-outer"><div class="gantt-inner">'
+    +'<div class="gantt-head">'
+    +'<div class="gantt-name-hdr">活動名稱</div>'
+    +'<div class="gantt-timeline-hdr">'+monthTicksHtml+vlines+'</div>'
+    +'</div>'
+    +rowsHtml
+    +'</div></div>';
+  gc._built=true;
+
+  // ── expose helpers globally after DOM is built ───────────────────────────────
+  window._filterTimeline=function(brand){
+    const gc2=document.getElementById('gantt-container');
+    if(!gc2)return;
+    gc2.querySelectorAll('.gbf-btn').forEach(b=>b.classList.toggle('active',b.dataset.brand===brand));
+    gc2.querySelectorAll('.gantt-brand-hdr,.gantt-row').forEach(function(el){
+      el.style.display=(brand==='all'||el.dataset.brand===brand)?'':'none';
+    });
+    // detail-rows: hide any that belong to hidden brands (keep their open/close state within shown brand)
+    gc2.querySelectorAll('.gantt-detail-row').forEach(function(el){
+      if(brand!=='all'&&el.dataset.brand!==brand){el.style.display='none';}
+    });
+  };
+  window._gtoggle=function(idx){
+    const det=document.getElementById('gdet-'+idx);
+    const chev=document.getElementById('gchev-'+idx);
+    if(!det)return;
+    const open=det.style.display!=='none';
+    det.style.display=open?'none':'';
+    if(chev){
+      const hasSubs=chev.textContent.indexOf('展開')>=0||chev.textContent.indexOf('收合')>=0;
+      if(hasSubs)chev.textContent=open?'▸ 展開':'▾ 收合';
+      else chev.textContent=open?'▸':'▾';
+    }
+  };
+  window._gjump=function(gid,actName,actKey){
+    const bb=document.getElementById('timeline-back');
+    const hint=document.getElementById('back-hint-text');
+    if(bb)bb.classList.add('show');
+    if(hint&&actName)hint.textContent='來自「'+actName+'」';
+    switchTab('stats');
+    if(!gid)return;
+    setTimeout(function(){
+      // Find target element; if missing, switch to the right store filter and rebuild
+      let gb=document.getElementById(gid);
+      if(!gb){
+        const isOL=typeof OL_DATA!=='undefined'&&OL_DATA.some(g=>('gb-'+g.k)===gid);
+        setStore(isOL?'線上通路':'全集團');  // setStore() synchronously calls build()
+        gb=document.getElementById(gid);
+        if(!gb)return;
+      }
+      // Expand parent brand section if collapsed
+      const brandBody=gb.closest('[id$="-body"]');
+      if(brandBody&&brandBody.style.display==='none'){
+        brandBody.style.display='';
+        const bId=brandBody.id.replace('brand-','').replace('-body','');
+        const bChev=document.getElementById('bd-chev-'+bId);
+        if(bChev)bChev.classList.add('open');
+      }
+      if(!gb.classList.contains('open'))gb.classList.add('open');
+      const chev=document.getElementById('cg-'+gid.replace('gb-',''));
+      if(chev&&!chev.classList.contains('open'))chev.classList.add('open');
+      // Scroll to specific activity section if actKey provided
+      let target=gb;
+      if(actKey){
+        const secs=gb.querySelectorAll('.act-section');
+        for(const s of secs){
+          const nm=s.querySelector('.aname');
+          if(nm&&nm.textContent.indexOf(actKey)>=0){target=s;break;}
+        }
+      }
+      target.scrollIntoView({behavior:'smooth',block:'center'});
+      target.style.transition='box-shadow .2s';
+      target.style.boxShadow='0 0 0 3px #3b82f655';
+      setTimeout(function(){target.style.boxShadow='';},1800);
+    },300);
+  };
+}
+</script>
+<footer style="text-align:center;padding:18px 0 22px;font-size:11px;color:#b0b8c1;background:#f5f7fa;border-top:1px solid #e8edf2;letter-spacing:1.5px;font-weight:500">Created by MAO</footer>
+</body>
+</html>

@@ -1,5 +1,12 @@
 # 原渥集團活動成效統計 計算規則
 
+## 雲端化（Firestore）狀態：測試中
+- 資料要搬到 Firestore（獨立專案 campaign-da78e，建在 lalueur.marketing@gmail.com），集合：`camp_months`（文件 id＝`月份_類別`，類別 RAW／PROD／YQ）、`camp_settings`、`camp_import_log`。
+- 相關檔案：`campaign_migrate.html`（一次性遷移）、`campaign_import.html`（匯入頁＋整理指令）、`campaign_test.html`（測試版報表）、`campaign_data.js`（遷移來源＋備援）、`tools/build_cloud.py`。
+- **測試期間**：仍照舊直接改 `lalueur_campaign.html` 內的陣列。改完後執行 `python3 tools/build_cloud.py data` 和 `python3 tools/build_cloud.py test`，讓備援檔與測試版保持最新。
+- **正式切換**（Mao 確認測試沒問題後）：先跑 `python3 tools/build_cloud.py official`（會更新 campaign_data.js、把 lalueur_campaign.html 改成讀 Firestore、把匯入頁連結改回正式版）→ push → migrate 頁用最新資料再遷移＋核對＋「清空匯入紀錄＋上鎖」。
+- **切換之後**：不要再改 lalueur_campaign.html 裡的資料（已經沒有資料陣列）。收到日報截圖時，改為輸出匯入格式文字：`類型,日期,門市,客別,客戶姓名,活動,活動價,小計,衍伸`，規則以匯入頁「整理指令」為準。GS、TIMELINE 等活動設定仍在 lalueur_campaign.html 裡改並 push。
+
 ## 檔案
 `lalueur_campaign.html` 含兩個陣列：
 - `RAW[]` — 課程活動記錄（無空格）

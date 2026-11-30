@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isEditor() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'chengmaomao0317@gmail.com',
+          'jatw14701@gmail.com',
+          'lalueur.marketing@gmail.com'
+        ];
+    }
+    match /camp_months/{id}     { allow read: if true; allow write: if isEditor(); }
+    match /camp_settings/{id}   { allow read: if true; allow write: if isEditor(); }
+    match /camp_import_log/{id} { allow read, write: if isEditor(); }
+  }
+}

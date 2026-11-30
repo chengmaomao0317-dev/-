@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>活動成效統計｜一次性遷移</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Microsoft JhengHei',sans-serif;background:#f5f7fa;color:#1e293b;margin:0;padding:24px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px 20px;margin:0 auto 16px;max-width:900px}
+h1{font-size:18px;margin:0 0 6px}
+p.note{font-size:13px;color:#64748b;margin:4px 0 0;line-height:1.6}
+button{font-size:13px;font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;margin:4px 6px 4px 0}
+button.primary{background:#2563eb;color:#fff;border-color:#2563eb}
+button.danger{background:#dc2626;color:#fff;border-color:#dc2626}
+button:disabled{opacity:.4;cursor:not-allowed}
+#log{font-family:ui-monospace,Menlo,monospace;font-size:12px;white-space:pre-wrap;background:#0f172a;color:#e2e8f0;border-radius:8px;padding:12px;min-height:120px;max-height:420px;overflow:auto}
+table{border-collapse:collapse;font-size:13px;margin-top:8px}
+td,th{border:1px solid #e2e8f0;padding:5px 10px;text-align:right}
+th{background:#f1f5f9}
+.ok{color:#059669;font-weight:700}.bad{color:#dc2626;font-weight:700}
+</style>
+<script src="campaign_data.js"></script>
+</head>
+<body>
+<div class="card">
+  <h1>活動成效統計｜一次性遷移（campaign_data.js → Firestore）</h1>
+  <p class="note">把 campaign_data.js 的 RAW／PROD_RAW／YQ_RAW 依「月份＋類別」分組寫進 Firestore 的 <b>camp_months</b>。<br>
+  步驟：登入 → 遷移 → 核對（三項全部一致才算成功）。正式切換時再按「清空匯入紀錄＋上鎖」，上鎖後這頁就不能再用了。</p>
+</div>
+<div class="card">
+  <div id="who">尚未登入</div>
+  <button id="btnLogin" class="primary">用 Google 登入</button>
+  <button id="btnLogout">登出</button>
+</div>
+<div class="card">
+  <div id="srcInfo"></div>
+  <button id="btnMigrate" class="primary" disabled>① 遷移</button>
+  <button id="btnVerify" disabled>② 核對</button>
+  <button id="btnLock" class="danger" disabled>③ 正式切換：清空匯入紀錄＋上鎖</button>
+  <div id="verifyOut"></div>
+</div>
+<div class="card"><div id="log"></div></div>
+
+<script type="module">
+const FB='https://www.gstatic.com/firebasejs/10.12.2/';
+const [{initializeApp},{getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged},
+  {getFirestore,collection,getDocs,doc,getDoc,setDoc,writeBatch,serverTimestamp,deleteDoc},
+  {firebaseConfig,EDITORS}]=await Promise.all([
+  import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js'),import('./firebase-config.js')]);
+const app=initializeApp(firebaseConfig);const auth=getAuth(app);const db=getFirestore(app);
+const COL='camp_months',SET='camp_settings',LOG='camp_import_log';
+const KIND={RAW:'RAW',PROD_RAW:'PROD',YQ_RAW:'YQ'};
+const $=id=>document.getElementById(id);
+const log=(...a)=>{$('log').textContent+=a.join(' ')+'\n';$('log').scrollTop=1e9;};
+let user=null,verified=false;
+
+const D=window.CAMP_DATA;
+if(!D){$('srcInfo').innerHTML='<span class="bad">讀不到 campaign_data.js</span>';}
+else $('srcInfo').textContent='來源：'+Object.keys(KIND).map(k=>k+' '+D[k].length+' 筆').join('、');
+
+function buildDocs(){
+  const docs={};
+  for(const [arr,kind] of Object.entries(KIND)){
+    D[arr].forEach((r,i)=>{
+      if(!r.month||!/^\d{4}-\d{2}$/.test(r.month))throw new Error(arr+' 第 '+(i+1)+' 筆沒有正確的 month');
+      const id=r.month+'_'+kind;
+      (docs[id]||(docs[id]={month:r.month,kind,records:[]})).records.push(JSON.parse(JSON.stringify({...r,_o:i})));
+    });
+  }
+  return docs;
+}
+async function isLocked(){const s=await getDoc(doc(db,SET,'migration'));return s.exists()&&s.data().locked;}
+
+onAuthStateChanged(auth,u=>{
+  user=u;const ok=!!u&&EDITORS.includes(u.email);
+  $('who').innerHTML=u?('已登入：'+u.email+(ok?' <span class="ok">（編輯者）</span>':' <span class="bad">（不在白名單，不能操作）</span>')):'尚未登入';
+  $('btnMigrate').disabled=!ok||!D;$('btnVerify').disabled=!ok||!D;$('btnLock').disabled=!ok||!verified;
+});
+$('btnLogin').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>log('登入失敗：',e.message));
+$('btnLogout').onclick=()=>signOut(auth);
+
+$('btnMigrate').onclick=async()=>{
+  try{
+    $('btnMigrate').disabled=true;verified=false;$('btnLock').disabled=true;
+    if(await isLocked()){log('⛔ 已上鎖，拒絕遷移（避免用舊資料蓋掉之後匯入的新資料）。');return;}
+    if(!confirm('確定要把 campaign_data.js 寫進 Firestore？camp_months 現有內容會被整個取代。'))return;
+    const docs=buildDocs();const ids=Object.keys(docs).sort();
+    log('準備寫入 '+ids.length+' 份文件…');
+    const old=await getDocs(collection(db,COL));
+    const stale=old.docs.map(d=>d.id).filter(id=>!docs[id]);
+    for(const id of stale){await deleteDoc(doc(db,COL,id));log('刪除多餘文件 '+id);}
+    let batch=writeBatch(db),n=0,bytes=0;
+    const flush=async()=>{if(n){await batch.commit();log('  已寫入一批（'+n+' 份）');batch=writeBatch(db);n=0;bytes=0;}};
+    for(const id of ids){
+      const d=docs[id];const sz=JSON.stringify(d.records).length*2;
+      if(sz>900000)throw new Error(id+' 太大（'+sz+' bytes），超過單一文件上限');
+      if(n>=20||bytes+sz>4000000)await flush();
+      batch.set(doc(db,COL,id),{...d,updatedBy:user.email,updatedAt:serverTimestamp(),rev:Math.random().toString(36).slice(2,10)});
+      n++;bytes+=sz;log(id+'：'+d.records.length+' 筆');
+    }
+    await flush();
+    log('✅ 遷移完成，請按「核對」。');
+  }catch(e){log('❌ 失敗：',e.message);}
+  finally{$('btnMigrate').disabled=false;}
+};
+
+$('btnVerify').onclick=async()=>{
+  try{
+    const docs=buildDocs();
+    const snap=await getDocs(collection(db,COL));
+    const got={RAW:[],PROD:[],YQ:[]};
+    snap.docs.forEach(d=>{const x=d.data();if(got[x.kind])got[x.kind].push(...x.records);});
+    const canon=r=>JSON.stringify(Object.keys(r).sort().map(k=>[k,r[k]]));
+    const strip=a=>a.slice().sort((p,q)=>p._o-q._o).map(r=>{const c={...r};delete c._o;return canon(c);});
+    const cust=a=>new Set(a.map(r=>r.date+'|'+r.store+'|'+r.client_name)).size;
+    let all=snap.size===Object.keys(docs).length;
+    let html='<table><tr><th></th><th>文件數</th><th>記錄數（來源／雲端）</th><th>客人到店數（來源／雲端）</th><th>內容逐筆比對</th></tr>';
+    html+='<tr><th>全部</th><td class="'+(all?'ok':'bad')+'">'+Object.keys(docs).length+'／'+snap.size+'</td><td></td><td></td><td></td></tr>';
+    for(const [arr,kind] of Object.entries(KIND)){
+      const src=D[arr],dst=got[kind];
+      const c1=src.length===dst.length,c2=cust(src)===cust(dst);
+      const s1=src.map(r=>canon(JSON.parse(JSON.stringify(r)))),s2=strip(dst);
+      const c3=c1&&s1.every((x,i)=>x===s2[i]);
+      all=all&&c1&&c2&&c3;
+      html+='<tr><th>'+arr+'</th><td></td><td class="'+(c1?'ok':'bad')+'">'+src.length+'／'+dst.length+'</td><td class="'+(c2?'ok':'bad')+'">'+cust(src)+'／'+cust(dst)+'</td><td class="'+(c3?'ok':'bad')+'">'+(c3?'完全一致':'不一致')+'</td></tr>';
+    }
+    html+='</table><p class="'+(all?'ok':'bad')+'">'+(all?'✅ 全部一致，遷移成功':'❌ 有不一致，請重新遷移或檢查')+'</p>';
+    $('verifyOut').innerHTML=html;verified=all;
+    $('btnLock').disabled=!(all&&user&&EDITORS.includes(user.email));
+    log(all?'核對通過':'核對不一致');
+  }catch(e){log('❌ 核對失敗：',e.message);}
+};
+
+$('btnLock').onclick=async()=>{
+  if(!confirm('正式切換：會清空 camp_import_log（測試期間的匯入紀錄），並把這頁上鎖。確定？'))return;
+  try{
+    const s=await getDocs(collection(db,LOG));
+    let batch=writeBatch(db),n=0;
+    for(const d of s.docs){batch.delete(d.ref);if(++n>=400){await batch.commit();batch=writeBatch(db);n=0;}}
+    if(n)await batch.commit();
+    log('已清空匯入紀錄 '+s.size+' 筆');
+    await setDoc(doc(db,SET,'migration'),{locked:true,lockedBy:user.email,lockedAt:serverTimestamp()});
+    log('🔒 已上鎖。之後請只用 campaign_import.html 匯入資料。');
+    $('btnLock').disabled=true;$('btnMigrate').disabled=true;
+  }catch(e){log('❌ 失敗：',e.message);}
+};
+</script>
+</body>
+</html>
