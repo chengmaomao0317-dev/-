@@ -218,7 +218,7 @@ function check(text){
     if(row.type==='課程'&&!YQS.includes(row.store)&&/皮秒療程套組|玻尿酸|再生針|肉毒/.test(row.act))row.warn.push('看起來是原綺的療程，門市確定是原渥嗎？');
     row.month=row.date.slice(0,7);
     row.period=periodFor(row.act,row.month,row.date,recs);
-    if(!known.has(row.act))row.warn.push('新的活動名稱「'+row.act+'」，確認不是打錯');
+    if(!known.has(row.act)){const derive=/^(課程|加購|體驗|升等)|訂金|尾款|差額|手續費/.test(row.act);if(derive)row.info.push('新的項目名稱（非活動，算衍伸）');else row.warn.push('新的活動名稱「'+row.act+'」，確認不是打錯');}
     if(row.sub<row.price)row.warn.push('小計小於活動價');
   });
   // 同一位客人同一次到店的一致性
@@ -371,7 +371,8 @@ V＝這位客人這次到店所有付費項目的金額加總（課程金額＋�
 【活動名稱】（請用「→」後面的名稱）
 - 雙11A／EVENT 2：美胸1堂＋珍波野1盒 $1999 → 美胸A
 - 雙11B／EVENT 1／雙11顏值提升／童顏B：童顏5000發＋P4 1盒 $4999 → 童顏B
-- 9999雙拼A → 雙拼A（9999）
+- 活動名稱以「內容物」判斷，不要只看 EVENT 編號（同一個編號在不同門市可能是不同內容）
+- 9999雙拼A：美胸4堂＋珍波野／P4美白粉 → 雙拼A（9999）
 - 9999雙拼B：無針水光4堂＋P4 4盒 → 雙拼B（9999）
 - 9999雙拼C／EVENT 3：童顏10000發＋P4 4盒 → 雙拼C（9999）
 - 雙11大禮包：小香肩2堂＋音波2堂 $11111 → 雙11大禮包
