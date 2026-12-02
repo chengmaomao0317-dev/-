@@ -1236,7 +1236,9 @@ async function fetchFunnelData() {
           inq:  newInq,
           book: newBook,
           stay: newStay,
-          bookRate: toP(cv(colOff+3)), stayRate: toP(cv(colOff+4)), cancelRate: toP(cv(colOff+5)),
+          bookRate:   newInq  > 0 ? Math.round(newBook/newInq*100)              : null,
+          stayRate:   newBook > 0 ? Math.round(newStay/newBook*100)             : null,
+          cancelRate: newBook > 0 ? Math.max(0, Math.round((newBook-newStay)/newBook*100)) : null,
         };
       }
     }
