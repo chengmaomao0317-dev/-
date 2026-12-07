@@ -746,9 +746,12 @@ function calcVendorFees(net, rates) {
   return { net, tax, svcFee, gross: net + tax + svcFee };
 }
 const BRAND_RANGES = {
-  qi: 'B7:AA31',  // 原綺：第7-31列（合計列另外用 C31:H33 獨立抓）
-  wo: 'B33:AA56', // 原渥：第33-56列（品項資料範圍）
+  qi: 'B7:AS31',  // 原綺：第7-31列（合計列另外用 C31:H33 獨立抓）；欄位延伸到 AS 以涵蓋12月新版面
+  wo: 'B33:AS56', // 原渥：第33-56列（品項資料範圍）
 };
+// 12月起廣告 tab 改版：M~AD 插入 9 組各渠道台北/台中到店，原本 M 之後的欄位（到店/轉換率/ROAS）整體右移 18 欄
+// 例：台北到店 P→AH、台中到店 R→AJ、轉換率 V→AN、ROAS AA→AS
+const adColShift = mi => (mi >= 11 ? 18 : 0);
 // 全體曝光廣告媒體列（無個別品項績效，僅花費）
 const MEDIA_NAMES = new Set(['品牌','LINE@','口碑','SEO','總計','小計','合計']);
 
@@ -1018,7 +1021,7 @@ const NAME_MAP = {
   '超肌因水啦提':       '超肌因水拉提',   // 廣告tab若有啦提寫法，統一為拉提
 };
 
-function parseProdFromGviz(json) {
+function parseProdFromGviz(json, shift = 0) {
   const rows = json.table.rows;
   const map = {};
   for (let ri = 0; ri < rows.length; ri++) {
@@ -1029,8 +1032,8 @@ function parseProdFromGviz(json) {
     if (!rawName || typeof rawName !== 'string' || !rawName.trim()) continue;
     // 跳過全體曝光廣告媒體列（品牌/LINE@/口碑/SEO/總計）
     if (MEDIA_NAMES.has(rawName.trim())) continue;
-    const tp = Math.round(+(cv(COL_TP) || 0)); // P欄 = 台北到店整數
-    const tc = Math.round(+(cv(COL_TC) || 0)); // R欄 = 台中到店整數
+    const tp = Math.round(+(cv(COL_TP + shift) || 0)); // P欄（12月起 AH）= 台北到店整數
+    const tc = Math.round(+(cv(COL_TC + shift) || 0)); // R欄（12月起 AJ）= 台中到店整數
     if (tp === 0 && tc === 0) continue;
     // 去除日期前綴（如「3/20熊貓針」→「熊貓針」）
     let cleaned = rawName.replace(/^\d+\/\d+\s*/, '').trim();
@@ -1053,7 +1056,7 @@ async function fetchSheetProd(sheetTab, brand) {
 
 // 解析廣告成效完整指標（花費/詢問/ROAS/轉換率），同一 resp 複用
 // '品牌' 行對應 '不分品項'
-function parseAdsMetricsFromGviz(json, brand) {
+function parseAdsMetricsFromGviz(json, brand, shift = 0) {
   const COL_K = 9; // K 欄從 B=0 起算
   const ADS_SKIP = new Set(['LINE@','口碑','SEO','總計','小計','合計','Meta','Google','Google/SEO',
     '媒體花費合計','廣告合計','廣告花費合計','整體','整體合計','品牌廣告','合計（含廠商）','品項']);
@@ -1107,10 +1110,10 @@ function parseAdsMetricsFromGviz(json, brand) {
     const inq1 = n(cv(ADC.INQ1)); // E
     const inq2 = n(cv(ADC.INQ2)); // I
     const inq3 = n(cv(ADC.INQ3)); // L
-    const tp       = n(cv(COL_TP)); // P欄 = 台北到店整數
-    const tc       = n(cv(COL_TC));
-    const rawRate = cv(ADC.RATE);
-    const rawRoas = cv(ADC.ROAS);
+    const tp       = n(cv(COL_TP + shift)); // P欄（12月起 AH）= 台北到店整數
+    const tc       = n(cv(COL_TC + shift));
+    const rawRate = cv(ADC.RATE + shift);
+    const rawRoas = cv(ADC.ROAS + shift);
     const rate = rawRate != null ? +(rawRate * 100).toFixed(1) : 0;
     const roas = rawRoas != null ? +rawRoas.toFixed(1) : 0;
 
@@ -1261,7 +1264,8 @@ async function fetchFunnelData() {
     r_qi_8,  r_wo_8,  r_wo8_new,
     r_qi_9,  r_wo_9,  r_wo9_new,
     r_qi_10, r_wo_10, r_wo10_new,
-    r_qi_11, r_wo_11, r_wo11_new
+    r_qi_11, r_wo_11, r_wo11_new,
+    r_qi_12, r_wo_12, r_wo12_new
   ] = await Promise.all([
     safeF(() => gvizJSONP('行銷新客轉換概況', 'B3:N22')),   // 原綺8月
     safeF(() => gvizJSONP('行銷新客轉換概況', 'B24:N41')),  // 原渥8月
@@ -1275,6 +1279,9 @@ async function fetchFunnelData() {
     safeF(() => gvizJSONP('行銷新客轉換概況', 'B3:AF22')),  // 原綺11月
     safeF(() => gvizJSONP('行銷新客轉換概況', 'B24:AF41')), // 原渥11月
     safeF(() => gvizJSONP('行銷新客轉換概況', 'B48:AF52')), // 原渥新品項11月
+    safeF(() => gvizJSONP('行銷新客轉換概況', 'B3:AL22')),  // 原綺12月（AG~AL）
+    safeF(() => gvizJSONP('行銷新客轉換概況', 'B24:AL43')), // 原渥12月（AG~AL）
+    safeF(() => gvizJSONP('行銷新客轉換概況', 'B48:AL52')), // 原渥新品項12月
   ]);
   // 解析8月（mi=7）
   parseMonthRows(r_qi_8?.table?.rows||[], 'qi', 7);
@@ -1292,6 +1299,10 @@ async function fetchFunnelData() {
   parseMonthRows(r_qi_11?.table?.rows||[], 'qi', 10, false, 25);
   parseMonthRows(r_wo_11?.table?.rows||[], 'wo', 10, false, 25);
   parseMonthRows(r_wo11_new?.table?.rows||[], 'wo', 10, true, 25);
+  // 解析12月（mi=11，AG~AL，B 起算 colOff=31）
+  parseMonthRows(r_qi_12?.table?.rows||[], 'qi', 11, false, 31);
+  parseMonthRows(r_wo_12?.table?.rows||[], 'wo', 11, false, 31);
+  parseMonthRows(r_wo12_new?.table?.rows||[], 'wo', 11, true, 31);
 }
 
 async function initAutoFetch() {
@@ -1327,9 +1338,9 @@ async function initAutoFetch() {
     if (woResp && woResp.table?.rows) {
       thisMonthGotAd = true;
       try {
-        const data = parseProdFromGviz(woResp);
+        const data = parseProdFromGviz(woResp, adColShift(mi));
         if (data.length > 0) { prodData['wo'][mi] = data; anyUpdated = true; }
-        const adsData = parseAdsMetricsFromGviz(woResp, 'wo');
+        const adsData = parseAdsMetricsFromGviz(woResp, 'wo', adColShift(mi));
         // 原渥各媒體花費：列位置依月份不同，抓 B33:K70 掃標籤定位（B=0,C=1,D=2,G=5,H=6,K=9）
         if (woMediaResp && woMediaResp.table?.rows) {
           const lrRows = woMediaResp.table.rows;
@@ -1363,9 +1374,9 @@ async function initAutoFetch() {
     if (qiResp && qiResp.table?.rows) {
       thisMonthGotAd = true;
       try {
-        const data = parseProdFromGviz(qiResp);
+        const data = parseProdFromGviz(qiResp, adColShift(mi));
         if (data.length > 0) { prodData['qi'][mi] = data; anyUpdated = true; }
-        const adsData = parseAdsMetricsFromGviz(qiResp, 'qi');
+        const adsData = parseAdsMetricsFromGviz(qiResp, 'qi', adColShift(mi));
         // qi 合計列 B 欄可能為空，gviz 抓 B7:AA31 時會跳過該列
         // 另外抓 C31:H33（起始欄為 C，有值不會被跳過），取 C+D 最大的列 = 合計列
         if (qiMediaResp && qiMediaResp.table?.rows) {
@@ -1487,9 +1498,17 @@ async function initAutoFetch() {
   // 列20=台北, 21=台中, 23=業績, 25=目標
   try {
     const cnv = (row, col) => { const v = row?.c?.[col]?.v; return (v != null && !isNaN(+v)) ? +v : null; };
+    // 逾時偶發 → 最多重試 2 次，避免目標/新客整列靜默消失
     const getRow = async (range) => {
-      try { const r = await gvizJSONP('年度新客目標', range); return r?.table?.rows?.[0] || null; }
-      catch(e) { return null; }
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const r = await gvizJSONP('年度新客目標', range);
+          const row = r?.table?.rows?.[0];
+          if (row) return row;
+        } catch(e) { /* retry */ }
+      }
+      errors.push(`年度新客目標 ${range} 載入失敗`);
+      return null;
     };
     const [tpRow, tcRow, revRow, tgtRow] = await Promise.all([
       getRow('D21:AB21'), // 台北新客
@@ -1523,6 +1542,34 @@ async function initAutoFetch() {
       if (wTotal > 0 && wR > 0) kpiTrend.wo.aov[mi] = Math.round(wR / wTotal);
     }
   } catch(e) { errors.push(`年度新客目標：${e.message}`); }
+
+  // 備援：年度新客目標當月尚未填（月中常見）→ 改讀該月廣告 tab 頂端「全媒體」摘要列（B3:R6）
+  // 列結構：原綺 / 全媒體 / 原渥 / 全媒體；欄位 G=台北(5) H=台中(6) R=總新客業績(16)
+  try {
+    const missing = [];
+    for (let mi = 0; mi <= _defaultMi; mi++) {
+      if (['qi','wo'].some(b => !kpiTrend[b].data[mi])) missing.push(mi);
+    }
+    const resps = await Promise.all(missing.map(mi =>
+      gvizJSONP(TAB_NAMES[mi], 'B3:R6').catch(() => null)));
+    missing.forEach((mi, k) => {
+      const rows = resps[k]?.table?.rows || [];
+      let cur = null;
+      for (const row of rows) {
+        const label = String(row?.c?.[0]?.v ?? '').trim();
+        if (label === '原綺') { cur = 'qi'; continue; }
+        if (label === '原渥') { cur = 'wo'; continue; }
+        if (label !== '全媒體' || !cur || kpiTrend[cur].data[mi]) continue;
+        const nv = i => { const v = row.c?.[i]?.v; return (v != null && !isNaN(+v)) ? +v : 0; };
+        const tp = nv(5), tc = nv(6), rev = nv(16);
+        if (tp + tc > 0) {
+          kpiTrend[cur].tp[mi] = tp; kpiTrend[cur].tc[mi] = tc;
+          kpiTrend[cur].data[mi] = tp + tc; anyUpdated = true;
+          if (rev > 1000) { kpiTrend[cur].rev[mi] = rev; kpiTrend[cur].aov[mi] = Math.round(rev / (tp + tc)); }
+        }
+      }
+    });
+  } catch(e) { errors.push(`當月新客備援：${e.message}`); }
 
   // 更新圖表資料（在 renderTrendCharts 之前先刷新 Chart.js 圖表）
   refreshKpiCharts();
