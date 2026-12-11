@@ -240,7 +240,13 @@ function check(text){
     const seenA=new Set();
     crs.forEach((r,i)=>{const first=!seenA.has(r.act);seenA.add(r.act);want(r,i===0?V:r.price,first?V-tot[r.act]:0);});
     // 產品：第一行 小計＝V、衍伸＝V−同名活動產品合計；其他產品行 小計＝金額、衍伸＝0
-    prd.forEach((r,i)=>{if(i===0){const t=prd.filter(x=>x.act===r.act).reduce((a,x)=>a+x.price,0);want(r,V,V-t);}else want(r,r.price,0);});
+    // 產品：每一種「活動」產品的第一行 小計＝V、衍伸＝V−該活動合計；重複行與「加購」品項 小計＝金額、衍伸＝0（若加購是唯一一行或第一行，小計＝V）
+    const seenP=new Set();
+    prd.forEach((r,i)=>{
+      const isAdd=/^加購/.test(r.act);const first=!seenP.has(r.act);seenP.add(r.act);
+      if(i===0||(first&&!isAdd)){const t=prd.filter(x=>x.act===r.act).reduce((a,x)=>a+x.price,0);want(r,V,V-t);}
+      else want(r,r.price,0);
+    });
     g.filter(r=>r.type==='課程'&&r.price===0).forEach(r=>want(r,0,0));
     if(g.some(r=>r.ext<0))g.forEach(r=>{if(r.ext<0)r.info.push('衍伸是負數（訂金補尾款的情況才會這樣）');});
   }
@@ -362,8 +368,9 @@ V＝這位客人這次到店所有付費項目的金額加總（課程金額＋�
 4. 同一種活動重複的行（第 2、3 組…）：衍伸＝0
    例：只買雙拼C 6 組，V＝59994 → 第一行 小計59994、衍伸0，其餘 5 行 小計9999、衍伸0
 產品：
-1. 第一行產品：小計＝V，衍伸＝V −（同名活動產品的金額合計）
-2. 其他產品行：小計＝該筆金額，衍伸＝0
+1. 第一行產品，以及每一種「活動」產品第一次出現的那一行：小計＝V，衍伸＝V −（這種活動產品的金額合計）
+2. 同一種活動產品重複的行、以及「加購」開頭的一般產品（不是第一行時）：小計＝該筆金額，衍伸＝0
+   例：極萃皙任選兩件 3 組＋㮀HAN 1 件 → 極萃皙第一行和㮀HAN 那行的小計都是 V
 只買產品、沒買課程的客人也一樣：第一行產品小計＝V。
 0 元的行（回宮禮）：活動價、小計、衍伸都是 0。
 訂金補尾款：以前付過訂金、今天補尾款的活動，活動價和小計都用活動全額（例：童顏B 訂金2000＋今天付2999 → 活動價4999、小計4999、衍伸0），V 也用全額計算。
